@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#151921" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.json" />
   <title>HELLDIVER FRONTLINE — Tactical Base War</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -15,12 +18,13 @@
         <div class="brand-badge">SE</div>
         <div>
           <div class="brand-title">HELLDIVER FRONTLINE</div>
-          <div class="brand-sub">TURN-BASED BASE WAR • v0.1.0</div>
+          <div class="brand-sub">TURN-BASED BASE WAR • v0.2.0</div>
         </div>
       </div>
       <div class="top-actions">
         <div class="curr-pill req" title="Requisition Slips"><span>R</span><strong id="hdr-slips">0</strong></div>
         <div class="curr-pill smp" title="Samples"><span>S</span><strong id="hdr-samples">0</strong></div>
+        <button id="btn-help" class="icon-btn" title="Tactical Guide">?</button>
         <button id="btn-mute" class="icon-btn" title="Toggle Audio">SFX</button>
       </div>
     </header>
@@ -46,6 +50,11 @@
       </div>
       <div id="tech-row" class="tech-row"></div>
       <div class="section-hdr">
+        <span>ORBITAL STRATAGEM LOADOUT</span>
+        <span>TAP TO EQUIP</span>
+      </div>
+      <div id="orbital-row" class="orbital-row"></div>
+      <div class="section-hdr">
         <span>UNITS &amp; BATTLE DECK (MAX 8)</span>
         <span id="armory-deck-count">6/8</span>
       </div>
@@ -57,17 +66,23 @@
       <div class="battle-top">
         <div class="battle-meta">
           <span id="lbl-stage" class="badge-yellow">STG 1</span>
-          <span id="lbl-turn" class="badge-dark">TURN 1</span>
+          <span id="lbl-turn" class="badge-dark">T1</span>
           <span id="lbl-units" class="badge-dark">0/50</span>
         </div>
         <div class="battle-btns">
+          <button id="btn-auto" class="mini-btn cyan" title="Auto-deploy affordable units">AUTO</button>
           <button id="btn-speed" class="mini-btn">1×</button>
           <button id="btn-retreat" class="mini-btn danger">EXIT</button>
         </div>
       </div>
 
-      <div class="radar-wrap" title="Tap or drag radar to pan battlefield">
-        <canvas id="radar-canvas"></canvas>
+      <div class="radar-bar">
+        <button id="btn-pan-lhs" class="pan-btn">◀LHS</button>
+        <div class="radar-wrap" title="Tap or drag radar to pan battlefield">
+          <canvas id="radar-canvas"></canvas>
+        </div>
+        <button id="btn-pan-mid" class="pan-btn">FRONT</button>
+        <button id="btn-pan-rhs" class="pan-btn">RHS▶</button>
       </div>
 
       <div class="canvas-wrap">
@@ -77,20 +92,23 @@
 
       <div id="inspector-bar" class="inspector-bar">
         <span id="lbl-hint">Tap a glowing cell to deploy, or swipe battlefield left/right.</span>
-        <button id="btn-upgrade-bld" class="mini-btn accent" style="display:none;">UP BLD</button>
+        <div class="insp-actions">
+          <button id="btn-upgrade-bld" class="mini-btn accent" style="display:none;">UP</button>
+          <button id="btn-sell-bld" class="mini-btn danger" style="display:none;">SELL</button>
+        </div>
       </div>
 
       <div class="cmd-strip">
         <div class="req-box">
           <div class="req-top">
-            <span id="lbl-req">REQ 240/650</span>
-            <span id="lbl-inc">+95/T</span>
+            <span id="lbl-req">REQ 260/700</span>
+            <span id="lbl-inc">+105/T</span>
           </div>
           <div class="req-track"><div id="bar-req" class="req-fill"></div></div>
         </div>
-        <button id="btn-base-up" class="cmd-btn">BASE UP<small id="lbl-base-cost">160R</small></button>
-        <button id="btn-promote" class="cmd-btn cyan">MK+<small id="lbl-promo-cost">84R</small></button>
-        <button id="btn-orbital" class="cmd-btn red">500KG<small id="lbl-orb-pct">35%</small></button>
+        <button id="btn-base-up" class="cmd-btn">BASE UP<small id="lbl-base-cost">150R</small></button>
+        <button id="btn-promote" class="cmd-btn cyan">MK+<small id="lbl-promo-cost">74R</small></button>
+        <button id="btn-orbital" class="cmd-btn red"><span id="lbl-orb-name">500KG</span><small id="lbl-orb-pct">40%</small></button>
         <button id="btn-end-turn" class="cmd-btn end-turn">END<br/>TURN</button>
       </div>
 
@@ -101,7 +119,7 @@
       <div id="deck-grid" class="deck-grid"></div>
     </main>
 
-    <!-- BOTTOM NAV (Visible on Hub & Armory) -->
+    <!-- BOTTOM NAV -->
     <nav id="bottom-nav" class="bottom-nav">
       <button id="nav-hub" class="nav-btn active">WAR MAP</button>
       <button id="nav-armory" class="nav-btn">ARMORY</button>
@@ -112,12 +130,27 @@
       <div class="modal-card">
         <div id="res-title" class="res-title">OPERATION CLEARED</div>
         <div id="res-stars" class="res-stars">★★★</div>
-        <div id="res-rewards" class="res-rewards">+260 Slips • +12 Samples</div>
+        <div id="res-rewards" class="res-rewards">+280 Slips • +14 Samples</div>
         <div class="modal-actions">
           <button id="btn-res-armory" class="px-btn">ARMORY</button>
           <button id="btn-res-replay" class="px-btn">REPLAY</button>
           <button id="btn-res-next" class="px-btn primary">NEXT</button>
         </div>
+      </div>
+    </div>
+
+    <!-- TACTICAL HELP MODAL -->
+    <div id="modal-help" class="modal hidden">
+      <div class="modal-card" style="text-align:left;">
+        <div class="res-title" style="text-align:center;margin-bottom:8px;">TACTICAL FIELD MANUAL</div>
+        <ul class="help-list">
+          <li><strong>Turn Order:</strong> Press <strong>END TURN</strong> to resolve both sides by <strong>Speed (5→1)</strong>, then <strong>Lane Priority (L1→L5)</strong>.</li>
+          <li><strong>Move &amp; Attack:</strong> Units advance and fire immediately if a target enters their <strong>H-Range × Cross-Lane (V-Span)</strong>.</li>
+          <li><strong>Cross-Lane Reach:</strong> AR fires ±1 lane; Snipers shoot across <strong>ALL 1–5 lanes</strong>! Tap any unit to inspect its range.</li>
+          <li><strong>Dual Layer (Ground + Air):</strong> 1 Ground + 1 Air unit can share a cell. Flyers pass over ground blockers; pure melee can't hit Air.</li>
+          <li><strong>Buildings &amp; Supply Pods:</strong> Build <strong>1 Lane Building</strong> per row (Econ, Buff, or Bunker) &amp; drop Sentries anywhere from <strong>Wall to Midfield</strong>. Grab green <strong>Supply Pods</strong> for +160 REQ &amp; +25% ATK!</li>
+        </ul>
+        <button id="btn-help-close" class="px-btn primary" style="width:100%;margin-top:10px;">UNDERSTOOD</button>
       </div>
     </div>
 

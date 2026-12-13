@@ -2,15 +2,14 @@
 
 ## Latest Entries (Keep Latest 5)
 
-### v0.1.0 — 2026-12-13
-- **Status:** Initial Playable Turn-Based Multi-Lane Base War Prototype (English).
+### v0.2.0 — 2026-12-13
+- **Status:** Major Playability, Animation Juice, Tactical UX & PWA Upgrade (pushed to GitHub Pages).
 - **Implemented:**
-  - **1–5 Row Campaign (5 Stages):** Crimsica (1×10), Malevelon Creek (2×10), Hellmire (3×12), Vernen Wells (4×12), and Super Earth Defense (5×14).
-  - **Portrait Horizontal-Scroll Battlefield + Radar Minimap:** Swipe/drag with inertia or tap/drag the top radar strip to pan between LHS Super Earth Base and RHS Enemy Base.
-  - **Turn-Based Speed → Lane Priority Engine:** Press `END TURN` to resolve both factions (`SPD 5 → 1`, tie-broken `Row 1 → Row 5`, Move AND Attack with individual `H-Range × V-Span` cross-lane reach).
-  - **Dual-Layer Grid & 50-Unit Cap:** `1 Ground + 1 Air` unit per cell; includes SEAF, Helldiver AR, Cross-All-Lane Sniper, Medic, Pyro, Arc, M-102 APC (drops SEAF on death), EXO-45 Mech, Guard Dog Rover (Air), and Eagle Gunship (Air).
-  - **Buildings & Enemy Defenses:** 1 upgradeable Lane Building per row (Sample Extractor, Supply Beacon, Shield Bunker), Wall-to-Midfield Sentries (MG/AC/Tesla), plus Enemy Turrets, Bunkers, Long-Range Bile Spewers & Rocket Devastators, and Air Shriekers.
-  - **Dual Upgrade System:** Mid-battle LHS Base Upgrades (`Lv.1–6` with Base Turrets) + Unit Field Promotions (`Mk.I–III`) + Post-War Super Destroyer Armory (`Lv.1–10` + Base/Orbital Tech).
-  - **36 Carbot-Chibi `.webp` Assets:** Reused 26 sprites/backdrops from *Helldiver Go!* + generated 10 new matching sprites (Super Earth Base, Bug Hive, Bot Fabricator, EXO-45 Mech, M-102 APC, Eagle Gunship, AM Sniper, Sample Extractor, Shrieker, Bile Spewer).
-- **Verified:** `node --check` passed on all 6 JS modules; headless Node combat simulation verified Speed/Lane resolution, Move+Attack, cross-lane Sniper targeting, Air-layer coexistence, 1/lane building cap, Wall-to-Midfield deployment, APC SEAF drop, and post-war Armory upgrades.
-- **Next Task:** Playtest `v0.1.0` in Canvas; tune turn pacing, REQ economy, and add Stage 6–8 / extra enemy defenses (Shrieker Nest, Mortar) in `v0.2.0`.
+  - **Juicy Animated Combat (`js/renderer.js`):** Smooth cell-to-cell walk hops (`visCol/visRow`), Hellpod sky-drop animations on deploy, attack lunge/recoil, flying projectiles (bullets, cyan sniper rails, arching acid globs, twin rockets, jagged Arc lightning), particle bursts, screen-shake, and glowing active-turn ring + auto-follow camera during `END TURN`.
+  - **Telegraphed Breaches & Mid-Lane Supply Pods (`js/engine.js`):** Pulsing red `BREACH !` / `AIR !` next-turn spawn markers on RHS cells, plus green **Supply Pods** dropping mid-lane every 3 turns (`+160 REQ` + 2-turn `+25% ATK` Squad Overclock!).
+  - **3 Selectable Orbital Stratagems:** Switch between **Eagle 500KG** (3×3 blast), **Orbital Laser** (full-row armor-piercing sweep), and **EMS Strike** (3×3 2-turn freeze) in Armory or mid-battle.
+  - **1-Tap Mobile UX & PWA:** Quick-pan radar buttons (`◀LHS`, `FRONT`, `RHS▶`), smart `AUTO` deploy button, Lane Building `SELL` (+50% refund), `?` Tactical Field Manual modal, plus `manifest.json` & `sw.js` for mobile Home Screen installation.
+- **Verified:** `node --check` passed on all JS modules + `sw.js`; headless combat test passed Supply Pods, 3 Orbitals, Auto-Deploy, Demolish refund, and Turn Resolution.
+
+### v0.1.0 — 2026-12-13
+- Initial playable 1–5 row turn-based grid-lane base-war prototype with 36 Carbot-chibi `.webp` assets, dual-layer Ground+Air grid, cross-lane reach, 1/lane buildings, Mechs/APCs/Flyers, and Armory upgrades.

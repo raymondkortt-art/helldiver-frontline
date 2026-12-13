@@ -1,6 +1,6 @@
-/* Helldiver Frontline — UI Controller & Turn Resolution Loop (v0.1.0) */
+/* Helldiver Frontline — UI Controller & Turn Resolution Loop (v0.2.0) */
 window.HF_UI = (function () {
-  let deckMode = 'units'; // 'units' | 'builds'
+  let deckMode = 'units';
   let resolveTimer = null;
   let lastStepAt = 0;
 
@@ -10,6 +10,10 @@ window.HF_UI = (function () {
     const save = window.HF_ENGINE.getSave();
     window.HF_AUDIO.setMuted(!!save.muted);
     updateMuteLabel();
+
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
 
     window.HF_RENDERER.init($('battle-canvas'), $('radar-canvas'), onCellTap);
     window.addEventListener('resize', () => window.HF_RENDERER.resize());
@@ -22,8 +26,27 @@ window.HF_UI = (function () {
       updateMuteLabel();
     });
 
+    $('btn-help').addEventListener('click', () => { window.HF_AUDIO.click(); $('modal-help').classList.remove('hidden'); });
+    $('btn-help-close').addEventListener('click', () => { window.HF_AUDIO.click(); $('modal-help').classList.add('hidden'); });
+
     $('nav-hub').addEventListener('click', () => showScreen('hub'));
     $('nav-armory').addEventListener('click', () => showScreen('armory'));
+
+    $('btn-pan-lhs').addEventListener('click', () => { window.HF_AUDIO.click(); window.HF_RENDERER.focusCol(0); });
+    $('btn-pan-mid').addEventListener('click', () => { window.HF_AUDIO.click(); window.HF_RENDERER.focusFrontline(); });
+    $('btn-pan-rhs').addEventListener('click', () => {
+      const b = window.HF_ENGINE.getBattle();
+      window.HF_AUDIO.click();
+      if (b) window.HF_RENDERER.focusCol(b.cols - 1);
+    });
+
+    $('btn-auto').addEventListener('click', () => {
+      const b = window.HF_ENGINE.getBattle();
+      if (!b || b.phase !== 'player') return;
+      const n = window.HF_ENGINE.autoDeployTurn();
+      setHint(n > 0 ? `Auto-deployed ${n} action${n > 1 ? 's' : ''}! Press END TURN.` : 'Not enough REQ or spawn slots open.');
+      refreshBattleUI();
+    });
 
     $('btn-speed').addEventListener('click', () => {
       const b = window.HF_ENGINE.getBattle();
@@ -56,11 +79,13 @@ window.HF_UI = (function () {
       const b = window.HF_ENGINE.getBattle();
       if (!b || b.phase !== 'player') return;
       if (b.orbitalCharge < 100) {
-        setHint(`Orbital Cannon charging: ${b.orbitalCharge}%`);
+        const nextOrb = window.HF_ENGINE.cycleOrbitalType();
+        setHint(`Switched Orbital to ${nextOrb.name} (${b.orbitalCharge}% charged)`);
+        refreshBattleUI();
         return;
       }
       b.targetingOrbital = !b.targetingOrbital;
-      setHint(b.targetingOrbital ? 'Tap ANY cell to drop 500KG Orbital Strike!' : 'Orbital targeting cancelled.');
+      setHint(b.targetingOrbital ? 'Tap ANY cell to fire Orbital Stratagem!' : 'Orbital targeting cancelled.');
       refreshBattleUI();
     });
 
@@ -82,6 +107,14 @@ window.HF_UI = (function () {
       refreshBattleUI();
     });
 
+    $('btn-sell-bld').addEventListener('click', () => {
+      const b = window.HF_ENGINE.getBattle();
+      if (!b || !b.inspectedUid) return;
+      window.HF_ENGINE.demolishLaneBuilding(b.inspectedUid);
+      setHint('Building demolished (+50% REQ refunded).');
+      refreshBattleUI();
+    });
+
     $('tab-units').addEventListener('click', () => { deckMode = 'units'; renderDeck(); });
     $('tab-builds').addEventListener('click', () => { deckMode = 'builds'; renderDeck(); });
 
@@ -94,10 +127,7 @@ window.HF_UI = (function () {
     $('btn-res-next').addEventListener('click', () => {
       const b = window.HF_ENGINE.getBattle();
       $('modal-result').classList.add('hidden');
-      if (b) {
-        const nextId = Math.min(window.HF_DATA.STAGES.length, b.stage.id + 1);
-        launchStage(nextId);
-      }
+      if (b) launchStage(Math.min(window.HF_DATA.STAGES.length, b.stage.id + 1));
     });
 
     showScreen('hub');
@@ -122,9 +152,7 @@ window.HF_UI = (function () {
     updateHeader();
     if (name === 'hub') renderHub();
     if (name === 'armory') renderArmory();
-    if (name === 'battle') {
-      setTimeout(() => window.HF_RENDERER.resize(), 30);
-    }
+    if (name === 'battle') setTimeout(() => window.HF_RENDERER.resize(), 30);
   }
 
   function updateHeader() {
@@ -154,9 +182,7 @@ window.HF_UI = (function () {
         </div>
         <button class="px-btn primary" ${locked ? 'disabled' : ''}>${locked ? 'LOCKED' : 'DROP'}</button>
       `;
-      if (!locked) {
-        card.querySelector('button').addEventListener('click', () => launchStage(st.id));
-      }
+      if (!locked) card.querySelector('button').addEventListener('click', () => launchStage(st.id));
       list.appendChild(card);
     });
   }
@@ -164,8 +190,8 @@ window.HF_UI = (function () {
   function renderArmory() {
     const s = window.HF_ENGINE.getSave();
     $('armory-deck-count').textContent = `${s.deck.length}/8`;
-    const bCostR = 140 + s.baseTechLv * 95, bCostS = 6 + s.baseTechLv * 4;
-    const oCostR = 140 + s.orbitalTechLv * 95, oCostS = 6 + s.orbitalTechLv * 4;
+    const bCostR = 130 + s.baseTechLv * 90, bCostS = 6 + s.baseTechLv * 4;
+    const oCostR = 130 + s.orbitalTechLv * 90, oCostS = 6 + s.orbitalTechLv * 4;
     $('tech-row').innerHTML = `
       <div class="tech-card">
         <div class="tech-title">BASE TECH LV.${s.baseTechLv}</div>
@@ -174,12 +200,27 @@ window.HF_UI = (function () {
       </div>
       <div class="tech-card">
         <div class="tech-title">ORBITAL LV.${s.orbitalTechLv}</div>
-        <div class="tech-sub">+45 500KG DMG &amp; Faster Charge</div>
+        <div class="tech-sub">+50 Strike DMG &amp; Faster Charge</div>
         <button id="btn-tech-orb" class="px-btn primary" style="width:100%">UP (${oCostR}R ${oCostS}S)</button>
       </div>
     `;
     $('btn-tech-base').addEventListener('click', () => { window.HF_ENGINE.upgradePermanentTech('base'); updateHeader(); renderArmory(); });
     $('btn-tech-orb').addEventListener('click', () => { window.HF_ENGINE.upgradePermanentTech('orbital'); updateHeader(); renderArmory(); });
+
+    const orbRow = $('orbital-row');
+    orbRow.innerHTML = '';
+    window.HF_DATA.ORBITALS.forEach(o => {
+      const card = document.createElement('div');
+      card.className = 'orb-card' + ((s.orbitalType || '500kg') === o.id ? ' active' : '');
+      card.innerHTML = `<div class="orb-name">${o.name}</div><div class="orb-desc">${o.desc}</div>`;
+      card.addEventListener('click', () => {
+        s.orbitalType = o.id;
+        window.HF_ENGINE.persistSave();
+        window.HF_AUDIO.click();
+        renderArmory();
+      });
+      orbRow.appendChild(card);
+    });
 
     const list = $('armory-list');
     list.innerHTML = '';
@@ -188,7 +229,7 @@ window.HF_UI = (function () {
       const inDeck = s.deck.includes(u.id);
       const stats = window.HF_ENGINE.getUnitStats(u.id, 1);
       const lv = stats.permLv;
-      const upR = 100 + lv * 75, upS = 4 + lv * 3;
+      const upR = 95 + lv * 70, upS = 4 + lv * 3;
       const vTxt = u.vSpan >= 5 ? 'ALL LANES' : u.vSpan === 0 ? 'SAME LANE' : `±${u.vSpan} LANE`;
       const card = document.createElement('div');
       card.className = 'armory-card' + (inDeck ? ' in-deck' : '');
@@ -210,12 +251,7 @@ window.HF_UI = (function () {
         renderArmory();
       });
       const eqBtn = card.querySelector('.btn-eq');
-      if (eqBtn) {
-        eqBtn.addEventListener('click', () => {
-          window.HF_ENGINE.toggleDeckUnit(u.id);
-          renderArmory();
-        });
-      }
+      if (eqBtn) eqBtn.addEventListener('click', () => { window.HF_ENGINE.toggleDeckUnit(u.id); renderArmory(); });
       list.appendChild(card);
     });
   }
@@ -244,12 +280,10 @@ window.HF_UI = (function () {
       return;
     }
 
-    // If tapped an existing entity, inspect it (and show cross-lane range!)
     const hitAir = window.HF_ENGINE.getEntityAt(row, col, 'air');
     const hitGnd = window.HF_ENGINE.getEntityAt(row, col, 'ground');
     const tapped = hitAir || hitGnd;
 
-    // Try deploying selected card if cell is valid for it
     if (b.selectedCardId && window.HF_ENGINE.canDeployCardAt(b.selectedCardId, row, col).ok) {
       const res = window.HF_ENGINE.deployCard(b.selectedCardId, row, col);
       if (res.ok) {
@@ -276,7 +310,7 @@ window.HF_UI = (function () {
     const b = window.HF_ENGINE.getBattle();
     if (!b) return;
     $('lbl-stage').textContent = `STG ${b.stage.id} • ${b.rows}R`;
-    $('lbl-turn').textContent = `TURN ${b.turn}`;
+    $('lbl-turn').textContent = `T${b.turn}`;
     $('lbl-units').textContent = `${window.HF_ENGINE.countPlayerUnits()}/${window.HF_ENGINE.MAX_PLAYER_UNITS}`;
     $('btn-speed').textContent = `${b.speedMult}×`;
 
@@ -285,16 +319,14 @@ window.HF_UI = (function () {
     $('lbl-inc').textContent = `+${inc}/T`;
     $('bar-req').style.width = `${Math.min(100, Math.round((b.req / b.maxReq) * 100))}%`;
 
-    // Base Upgrade button
     const nextBase = window.HF_DATA.BASE_LEVELS[b.baseLv];
     $('btn-base-up').disabled = !nextBase || b.req < nextBase.cost || b.phase !== 'player';
     $('lbl-base-cost').textContent = nextBase ? `LV${b.baseLv + 1} ${nextBase.cost}R` : 'MAX';
 
-    // Field Promote button
     const selUnit = window.HF_DATA.UNITS.find(u => u.id === b.selectedCardId);
     if (selUnit) {
       const rank = b.fieldRanks[selUnit.id] || 1;
-      const pCost = Math.round(selUnit.cost * (rank === 1 ? 1.4 : 2.1));
+      const pCost = Math.round(selUnit.cost * (rank === 1 ? 1.35 : 2.0));
       $('btn-promote').disabled = rank >= 3 || b.req < pCost || b.phase !== 'player';
       $('lbl-promo-cost').textContent = rank >= 3 ? 'MAX' : `MK${rank + 1} ${pCost}R`;
     } else {
@@ -302,22 +334,30 @@ window.HF_UI = (function () {
       $('lbl-promo-cost').textContent = 'UNIT';
     }
 
-    // Orbital button
+    const oDef = window.HF_DATA.ORBITALS.find(o => o.id === b.orbitalType) || window.HF_DATA.ORBITALS[0];
+    $('lbl-orb-name').textContent = oDef.short;
     const orbReady = b.orbitalCharge >= 100;
     $('btn-orbital').classList.toggle('ready', orbReady);
-    $('lbl-orb-pct').textContent = orbReady ? (b.targetingOrbital ? 'CANCEL' : 'READY!') : `${b.orbitalCharge}%`;
+    $('lbl-orb-pct').textContent = orbReady ? (b.targetingOrbital ? 'CANCEL' : 'FIRE!') : `${b.orbitalCharge}%`;
 
     $('btn-end-turn').disabled = b.phase !== 'player';
+    $('btn-auto').disabled = b.phase !== 'player';
 
-    // Lane building upgrade button in inspector
     const ins = b.inspectedUid ? b.entities.find(e => e.uid === b.inspectedUid && e.hp > 0) : null;
     const upBldBtn = $('btn-upgrade-bld');
-    if (ins && ins.isLaneBuilding && ins.bldLv < 3 && b.phase === 'player') {
-      const cost = 120 * ins.bldLv;
-      upBldBtn.style.display = 'inline-block';
-      upBldBtn.textContent = `UP LV.${ins.bldLv + 1} (${cost}R)`;
+    const sellBldBtn = $('btn-sell-bld');
+    if (ins && ins.isLaneBuilding && b.phase === 'player') {
+      sellBldBtn.style.display = 'inline-block';
+      if (ins.bldLv < 3) {
+        const cost = 115 * ins.bldLv;
+        upBldBtn.style.display = 'inline-block';
+        upBldBtn.textContent = `UP L${ins.bldLv + 1} (${cost}R)`;
+      } else {
+        upBldBtn.style.display = 'none';
+      }
     } else {
       upBldBtn.style.display = 'none';
+      sellBldBtn.style.display = 'none';
     }
 
     renderLaneRail(b);
@@ -370,7 +410,6 @@ window.HF_UI = (function () {
       card.addEventListener('click', () => {
         if (b.phase !== 'player') return;
         b.targetingOrbital = false;
-        // Double-tap a spawn unit card to quick-deploy into active lane Col 1!
         if (b.selectedCardId === item.id && item.deployZone === 'spawn') {
           const res = window.HF_ENGINE.deployCard(item.id, b.selectedRow, 0);
           if (!res.ok) setHint(res.reason);
@@ -402,11 +441,15 @@ window.HF_UI = (function () {
         checkModal();
         return;
       }
-      const stepDelay = b.speedMult === 3 ? 55 : b.speedMult === 2 ? 120 : 220;
+      const stepDelay = b.speedMult === 3 ? 65 : b.speedMult === 2 ? 135 : 240;
       const now = performance.now();
       if (now - lastStepAt >= stepDelay) {
         lastStepAt = now;
         const stillGoing = window.HF_ENGINE.stepResolution();
+        if (b.actingUid) {
+          const act = b.entities.find(e => e.uid === b.actingUid && e.hp > 0);
+          if (act) window.HF_RENDERER.focusCol(act.col);
+        }
         refreshBattleUI();
         if (!stillGoing) {
           stopResolutionLoop();
@@ -417,10 +460,7 @@ window.HF_UI = (function () {
   }
 
   function stopResolutionLoop() {
-    if (resolveTimer) {
-      clearInterval(resolveTimer);
-      resolveTimer = null;
-    }
+    if (resolveTimer) { clearInterval(resolveTimer); resolveTimer = null; }
   }
 
   function checkModal() {

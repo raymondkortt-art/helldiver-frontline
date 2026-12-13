@@ -1,0 +1,12 @@
+{
+  "name": "Helldiver Frontline",
+  "short_name": "HD Frontline",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0d10",
+  "theme_color": "#151921",
+  "icons": [
+    { "src": "assets/base_se.webp", "sizes": "256x256", "type": "image/webp" }
+  ]
+}
