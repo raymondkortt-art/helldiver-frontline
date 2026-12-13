@@ -1,8 +1,10 @@
-/* Helldiver Frontline — UI Controller & Turn Resolution Loop (v0.3.0) */
+/* Helldiver Frontline — UI Controller & Turn Resolution Loop (v0.3.3) */
 window.HF_UI = (function () {
   let deckMode = 'units';
   let resolveTimer = null;
   let lastStepAt = 0;
+  let swReloading = false;
+  let pendingSwReload = false;
 
   function $(id) { return document.getElementById(id); }
 
@@ -12,7 +14,24 @@ window.HF_UI = (function () {
     updateMuteLabel();
 
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      const hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
+        reg.update().catch(() => {});
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') reg.update().catch(() => {});
+        });
+        window.addEventListener('pageshow', () => reg.update().catch(() => {}));
+      }).catch(() => {});
+
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadController || swReloading) return;
+        if (document.body.classList.contains('in-battle')) {
+          pendingSwReload = true;
+        } else {
+          swReloading = true;
+          window.location.reload();
+        }
+      });
     }
 
     window.HF_RENDERER.init($('battle-canvas'), $('radar-canvas'), onCellTap);
@@ -145,6 +164,11 @@ window.HF_UI = (function () {
   }
 
   function showScreen(name) {
+    if (name !== 'battle' && pendingSwReload && !swReloading) {
+      swReloading = true;
+      window.location.reload();
+      return;
+    }
     document.body.classList.toggle('in-battle', name === 'battle');
     ['hub', 'armory', 'battle'].forEach(s => {
       $(`screen-${s}`).classList.toggle('active', s === name);

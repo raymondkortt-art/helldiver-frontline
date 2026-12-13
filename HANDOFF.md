@@ -2,6 +2,13 @@
 
 ## Latest Entries (Keep Latest 5)
 
+### v0.3.3 — 2026-12-13
+- **Status:** iOS Home Screen PWA Auto-Update Engine (pushed to GitHub Pages).
+- **Implemented:**
+  - **Zero-Stale Service Worker (`sw.js`):** Switched fetches & install precache to `{ cache: 'no-store' }` network-first with `skipWaiting()` + `clients.claim()`, falling back to offline cache only when disconnected.
+  - **Automatic Resume Checks & Safe Reload (`js/ui.js`):** Registers `./sw.js` with `{ updateViaCache: 'none' }`, triggers `reg.update()` on launch, `visibilitychange`, and `pageshow`, and auto-reloads cleanly on `controllerchange` (deferring reload if mid-battle until returning to War Map/Armory so active fights are never lost).
+- **Verified:** `node --check` passed on all JS modules + `sw.js`.
+
 ### v0.3.2 — 2026-12-13
 - **Status:** True Ground-Plane Background Fusion + Full `.md` Spec Sync (GitHub & Google Drive).
 - **Implemented:**
