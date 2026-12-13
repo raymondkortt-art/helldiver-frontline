@@ -1,5 +1,5 @@
-const CACHE = 'hf-cache-v0.3.3';
-const CORE = ['./', './index.html', './css/style.css?v=0.3.3', './js/assets.js?v=0.3.3', './js/data.js?v=0.3.3', './js/audio.js?v=0.3.3', './js/engine.js?v=0.3.3', './js/renderer.js?v=0.3.3', './js/ui.js?v=0.3.3'];
+const CACHE = 'hf-cache-v0.4.0';
+const CORE = ['./', './index.html', './css/style.css?v=0.4.0', './js/assets.js?v=0.4.0', './js/data.js?v=0.4.0', './js/audio.js?v=0.4.0', './js/engine.js?v=0.4.0', './js/renderer.js?v=0.4.0', './js/ui.js?v=0.4.0'];
 
 self.addEventListener('install', e => {
   e.waitUntil(

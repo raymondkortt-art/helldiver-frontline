@@ -1,4 +1,4 @@
-/* Helldiver Frontline — AAA Illustrated PvZ Battlefield, Alive Chibi Motion & Priconne UB Cut-In Renderer (v0.3.2) */
+/* Helldiver Frontline — AAA Illustrated PvZ Battlefield, Alive Chibi Motion & Priconne UB Cut-In Renderer (v0.4.0) */
 window.HF_RENDERER = (function () {
   const BASE_W = 92;
   const CELL_W = 68;
@@ -105,23 +105,16 @@ window.HF_RENDERER = (function () {
   }
 
   function getGridMetrics(b) {
-    const minSkyH = Math.round(viewH * SKY_RATIO);
-    const bottomPad = 40; // clear floating inspector bar
-    const availH = Math.max(100, viewH - minSkyH - bottomPad);
+    // 100% 3/4 Aerial Top-Down PvZ 2 Layout:
+    // Top ~76px clears the floating HUD + radar; bottom ~40px clears the floating inspector.
+    // The 1-5 square lanes (max 68px each) sit centered cleanly in the open middle of the aerial map!
+    const topHudPad = 76;
+    const bottomPad = 40;
+    const availH = Math.max(96, viewH - topHudPad - bottomPad);
     const rowH = Math.min(MAX_ROW_H, availH / b.rows);
     const gridH = rowH * b.rows;
-    // Anchor 1-2 lane roads cleanly down onto the illustrated planetary ground plane (~55%+ down),
-    // and smoothly expand upward only for 3-5 lane stages so cliffs/sky ALWAYS sit above Row 1!
-    const naturalGroundY = Math.round(viewH * 0.56);
-    let gridTop;
-    if (b.rows <= 2) {
-      const groundSpace = Math.max(gridH, viewH - bottomPad - naturalGroundY);
-      gridTop = naturalGroundY + Math.round((groundSpace - gridH) * 0.42);
-    } else {
-      gridTop = Math.max(minSkyH + 6, viewH - bottomPad - gridH - 8);
-    }
-    const horizonY = Math.max(minSkyH, gridTop - 6);
-    return { skyH: horizonY, horizonY, gridTop, gridH, rowH, availH, bottomPad };
+    const gridTop = topHudPad + Math.round((availH - gridH) * 0.5);
+    return { skyH: topHudPad, horizonY: topHudPad, gridTop, gridH, rowH, availH, bottomPad };
   }
 
   function getLaneBounds() {
@@ -251,57 +244,40 @@ window.HF_RENDERER = (function () {
     ctx.translate(sx, sy);
 
     // =========================================================================
-    // 1. TRUE GROUND-PLANE FUSION (Sky+Cliffs aligned ABOVE Row 1, Ground UNDER Lanes!)
+    // 1. UNBROKEN 1:1 WORLD-SCROLLING PvZ 2 AERIAL PLANETARY MAP (ZERO TEAR!)
     // =========================================================================
     const bgImg = getImg(b.stage.bg);
     if (bgImg) {
-      // Every bg_*.webp has its sky+cliffs in the top 56% and flat planetary ground in the bottom 44%.
-      // Split-draw so the artwork's horizon ALWAYS aligns right above Row 1, and the illustrated ground
-      // fills seamlessly beneath all lanes with zero rectangular overlays!
-      const srcHoriz = Math.round(bgImg.height * 0.56);
-      const srcGroundH = bgImg.height - srcHoriz;
-      const dstSkyH = Math.max(80, horizonY);
-      const dstGroundH = Math.max(60, viewH - dstSkyH);
-      const tileW = Math.max(viewW, Math.round(bgImg.width * (viewH / bgImg.height)));
-
-      // Parallax Sky & Cliffs (slower 0.28x scroll for real depth)
-      const skyOff = -(camX * 0.28) % tileW;
-      for (let i = -1; i <= 2; i++) {
-        const dx = Math.round(skyOff + i * tileW);
-        if (dx + tileW < 0 || dx > viewW) continue;
+      const tileH = viewH;
+      const tileW = Math.max(viewW, Math.round(bgImg.width * (tileH / bgImg.height)));
+      // Scroll 1:1 with camX (mirrored seamless tiles) so bases, units & craters stay locked to ground!
+      const startTile = Math.floor(camX / tileW);
+      const endTile = Math.ceil((camX + viewW) / tileW);
+      for (let i = startTile; i <= endTile; i++) {
+        const dx = Math.round(i * tileW - camX);
         ctx.save();
         if (Math.abs(i) % 2 === 1) {
           ctx.translate(dx + tileW, 0);
           ctx.scale(-1, 1);
-          ctx.drawImage(bgImg, 0, 0, bgImg.width, srcHoriz + 2, 0, 0, tileW, dstSkyH + 2);
+          ctx.drawImage(bgImg, 0, 0, tileW, tileH);
         } else {
-          ctx.drawImage(bgImg, 0, 0, bgImg.width, srcHoriz + 2, dx, 0, tileW, dstSkyH + 2);
+          ctx.drawImage(bgImg, dx, 0, tileW, tileH);
         }
         ctx.restore();
       }
 
-      // Ground Plane (1.0x world-locked scroll so units & bases stay planted on the dirt!)
-      const gndOff = -camX % tileW;
-      for (let i = -1; i <= 2; i++) {
-        const dx = Math.round(gndOff + i * tileW);
-        if (dx + tileW < 0 || dx > viewW) continue;
-        ctx.save();
-        if (Math.abs(i) % 2 === 1) {
-          ctx.translate(dx + tileW, 0);
-          ctx.scale(-1, 1);
-          ctx.drawImage(bgImg, 0, srcHoriz, bgImg.width, srcGroundH, 0, dstSkyH, tileW, dstGroundH);
-        } else {
-          ctx.drawImage(bgImg, 0, srcHoriz, bgImg.width, srcGroundH, dx, dstSkyH, tileW, dstGroundH);
-        }
-        ctx.restore();
-      }
+      // Subtle top & bottom vignettes so floating HUD & inspector remain effortlessly readable
+      const topGrad = ctx.createLinearGradient(0, 0, 0, 72);
+      topGrad.addColorStop(0, 'rgba(8,10,16,0.42)');
+      topGrad.addColorStop(1, 'rgba(8,10,16,0)');
+      ctx.fillStyle = topGrad;
+      ctx.fillRect(0, 0, viewW, 72);
 
-      // Subtle atmospheric bottom vignette for UI dock contrast
-      const footGrad = ctx.createLinearGradient(0, viewH - 52, 0, viewH);
+      const footGrad = ctx.createLinearGradient(0, viewH - 46, 0, viewH);
       footGrad.addColorStop(0, 'rgba(8,10,16,0)');
-      footGrad.addColorStop(1, 'rgba(8,10,16,0.48)');
+      footGrad.addColorStop(1, 'rgba(8,10,16,0.45)');
       ctx.fillStyle = footGrad;
-      ctx.fillRect(0, viewH - 52, viewW, 52);
+      ctx.fillRect(0, viewH - 46, viewW, 46);
     } else {
       ctx.fillStyle = '#151921';
       ctx.fillRect(0, 0, viewW, viewH);
@@ -311,7 +287,7 @@ window.HF_RENDERER = (function () {
     ctx.translate(-Math.round(camX), 0);
 
     // =========================================================================
-    // 2. ULTRA-SUBTLE GROUND-EMBEDDED LANE TILES (Zero Floating Boxes or Hard Lines!)
+    // 2. PvZ 2 BEVELED AERIAL CHECKERBOARD TILES (Embedded into Aerial Terrain)
     // =========================================================================
     const selDef = b.selectedCardId ? window.HF_DATA.getUnitById(b.selectedCardId) : null;
     const pulse = 0.55 + 0.35 * Math.sin(now * 0.006);
@@ -322,9 +298,13 @@ window.HF_RENDERER = (function () {
       for (let c = 0; c < b.cols; c++) {
         const cx = BASE_W + c * CELL_W;
         const checker = (r + c) % 2 === 0;
-        // Whisper-soft ground-integrated shading (lets 90%+ of illustrated ground show naturally)
-        ctx.fillStyle = checker ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.085)';
-        ctx.fillRect(cx, ry, CELL_W, rowH);
+        // Crisp PvZ 2 subtle translucent paver tile with rounded inner bevel
+        roundRectPath(ctx, cx + 1.5, ry + 1.5, CELL_W - 3, rowH - 3, 6);
+        ctx.fillStyle = checker ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.12)';
+        ctx.fill();
+        ctx.strokeStyle = checker ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.16)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
 
         // Soft glowing ground-painted deploy pad
         if (b.phase === 'player' && !b.targetingOrbital && selDef) {

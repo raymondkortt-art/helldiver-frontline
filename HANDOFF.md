@@ -2,6 +2,13 @@
 
 ## Latest Entries (Keep Latest 5)
 
+### v0.4.0 — 2026-12-13
+- **Status:** PvZ 2 3/4 Aerial Top-Down Battlefield Overhaul (5 New Hand-Painted Carbot Aerial Planet Maps, pushed to GitHub Pages).
+- **Implemented:**
+  - **5 Brand-New 3/4 Aerial Planet Maps (`assets/bg_*.webp`, `js/assets.js`):** Replaced old side-view sky backdrops with 5 hand-painted Carbot-style PvZ 2 aerial top-down ground maps (Crimsica desert canyon, Malevelon twilight jungle, Hellmire volcanic basalt, Vernen snowy trenches, Super Earth utopian plaza) with zero sky and rich top/bottom border props.
+  - **Unbroken 1:1 Aerial Renderer (`js/renderer.js`):** Removed split-draw completely (zero horizontal seam/tear); maps now scroll 1:1 with the world camera while 1–5 centered `68×68px` beveled translucent PvZ 2 checkerboard tiles sit seamlessly in the open center with bases and units grounded on the floor.
+- **Verified:** `node --check` passed on all JS modules + `sw.js`; rebuilt Canvas preview & ZIP.
+
 ### v0.3.3 — 2026-12-13
 - **Status:** iOS Home Screen PWA Auto-Update Engine (pushed to GitHub Pages).
 - **Implemented:**

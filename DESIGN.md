@@ -1,4 +1,4 @@
-# DESIGN.md — Helldiver Frontline (v0.3)
+# DESIGN.md — Helldiver Frontline (v0.4)
 
 ## 1. Visual Identity & Color Palette (Locked)
 - **Art Style:** Carbot Animations–inspired 2D chibi cel-shaded sprites with thick black outlines (38 embedded base64 `.webp` assets in `js/assets.js`; zero reused structure sprites).
@@ -10,7 +10,7 @@
   - Enemy / Orbital Red: `#ff3b3b`
 
 ## 2. Battlefield Ground-Plane Fusion (PvZ Standard)
-- **Dynamic Horizon Alignment:** Each planetary illustration (`bg_*.webp`, `660×372`) has its natural horizon at ~56% height. `js/renderer.js` splits and maps the sky/horizon region strictly **above** Row 1 and maps the illustrated planetary ground floor cleanly **under** all active lanes down to the bottom of the canvas—so units and bases always stand on the illustrated ground, never floating across canyon cliffs or sky.
+- **3/4 Aerial Top-Down PvZ 2 Maps:** All 5 planets (`bg_crimsica`, `bg_malevelon`, `bg_hellmire`, `bg_vernen`, `bg_superearth`, `960×540`) are hand-painted Carbot 3/4 aerial top-down battlefields with NO sky band—100% continuous ground plane framed by rocks, foliage, lava pools, trenches, or hedges along top/bottom edges. `js/renderer.js` scrolls each map 1:1 unbroken with the camera (zero slicing, zero seam) and embeds beveled translucent `68×68px` PvZ 2 checkerboard tiles in the center.
 - **No Floating Boxes:** Zero opaque rectangular terrain strips, zero rectangular grey/purple base pads, and zero hard horizontal lane borders. Bases (`base_se`, `base_bug_hive`, `base_bot_fab`) sit directly on the planet floor with soft elliptical contact shadows.
 - **Proportional Square Lanes:** `CELL_W = 68px`, `MAX_ROW_H = 68px`. On 1–2 lane stages, the road sits naturally on the ground plane with full sky and planetary foreground around it.
 - **Visual Clarity:** Subtle translucent checkerboard shading (`rgba(255,255,255,0.04)` / `rgba(0,0,0,0.09)`), ground-painted deploy pads, worn dashed midfield paint line, and vertical stack offset (`±7px`) when a friendly unit shares a cell with a friendly structure.
