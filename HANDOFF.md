@@ -2,6 +2,14 @@
 
 ## Latest Entries (Keep Latest 5)
 
+### v0.3.2 — 2026-12-13
+- **Status:** True Ground-Plane Background Fusion + Full `.md` Spec Sync (GitHub & Google Drive).
+- **Implemented:**
+  - **Dynamic Horizon-Aligned Ground Fusion (`js/renderer.js`):** Split-renders `bg_*.webp` so the sky/cliffs (top 56%) always sit cleanly ABOVE Row 1 with 0.28× parallax, while the illustrated planetary ground floor (bottom 44%) locks 1:1 with the world scroll directly UNDER every lane.
+  - **Zero Floating Boxes:** Removed rectangular grey LHS / purple RHS base pad boxes, hard top/bottom lane lines, and floating black `MIDFIELD` pill—bases and units now stand directly on the planetary dirt with contact shadows and whisper-soft ground-embedded cell shading.
+  - **`.md` Documentation Sync:** Updated `PRD.md` (v0.3), `DESIGN.md` (v0.3), and `HANDOFF.md` (`v0.3.2`) and synced to both GitHub and Google Drive.
+- **Verified:** `node --check` passed on all JS modules + `sw.js`; headless combat verified.
+
 ### v0.3.1 — 2026-12-13
 - **Status:** Network-First PWA Cache Fix + Tight 68px 1-Lane Height + Non-Blocking Friendly Structures (pushed to GitHub Pages).
 - **Implemented:**

@@ -1,4 +1,4 @@
-/* Helldiver Frontline — AAA Illustrated PvZ Battlefield, Alive Chibi Motion & Priconne UB Cut-In Renderer (v0.3.1) */
+/* Helldiver Frontline — AAA Illustrated PvZ Battlefield, Alive Chibi Motion & Priconne UB Cut-In Renderer (v0.3.2) */
 window.HF_RENDERER = (function () {
   const BASE_W = 92;
   const CELL_W = 68;
@@ -105,13 +105,23 @@ window.HF_RENDERER = (function () {
   }
 
   function getGridMetrics(b) {
-    const skyH = Math.round(viewH * SKY_RATIO);
-    const bottomPad = 36;
-    const availH = Math.max(110, viewH - skyH - bottomPad);
+    const minSkyH = Math.round(viewH * SKY_RATIO);
+    const bottomPad = 40; // clear floating inspector bar
+    const availH = Math.max(100, viewH - minSkyH - bottomPad);
     const rowH = Math.min(MAX_ROW_H, availH / b.rows);
     const gridH = rowH * b.rows;
-    const gridTop = skyH + Math.round((availH - gridH) * 0.5);
-    return { skyH, gridTop, gridH, rowH, availH, bottomPad };
+    // Anchor 1-2 lane roads cleanly down onto the illustrated planetary ground plane (~55%+ down),
+    // and smoothly expand upward only for 3-5 lane stages so cliffs/sky ALWAYS sit above Row 1!
+    const naturalGroundY = Math.round(viewH * 0.56);
+    let gridTop;
+    if (b.rows <= 2) {
+      const groundSpace = Math.max(gridH, viewH - bottomPad - naturalGroundY);
+      gridTop = naturalGroundY + Math.round((groundSpace - gridH) * 0.42);
+    } else {
+      gridTop = Math.max(minSkyH + 6, viewH - bottomPad - gridH - 8);
+    }
+    const horizonY = Math.max(minSkyH, gridTop - 6);
+    return { skyH: horizonY, horizonY, gridTop, gridH, rowH, availH, bottomPad };
   }
 
   function getLaneBounds() {
@@ -223,7 +233,7 @@ window.HF_RENDERER = (function () {
     if (!isDragging) camX += (targetCamX - camX) * 0.16;
 
     const ctx = mainCtx;
-    const { skyH, gridTop, gridH, rowH } = getGridMetrics(b);
+    const { horizonY, gridTop, gridH, rowH } = getGridMetrics(b);
     const wx = WEATHER[b.stage.bg] || WEATHER.bg_crimsica;
     ctx.clearRect(0, 0, viewW, viewH);
 
@@ -241,38 +251,57 @@ window.HF_RENDERER = (function () {
     ctx.translate(sx, sy);
 
     // =========================================================================
-    // 1. FULL HAND-DRAWN ILLUSTRATED BACKDROP (Sky + Illustrated Ground Fused!)
-    //    No opaque flat rectangles covering the art — the Carbot ground IS the map!
+    // 1. TRUE GROUND-PLANE FUSION (Sky+Cliffs aligned ABOVE Row 1, Ground UNDER Lanes!)
     // =========================================================================
     const bgImg = getImg(b.stage.bg);
     if (bgImg) {
-      // Scale height so the illustration's built-in horizon (~60% down the image) aligns cleanly
-      // right above the active lanes, with seamless mirrored horizontal tiling for parallax scrolling
-      const tileH = viewH;
-      const tileW = Math.max(viewW, Math.round(bgImg.width * (tileH / bgImg.height)));
-      const scrollOffset = -(camX * 0.35) % tileW;
+      // Every bg_*.webp has its sky+cliffs in the top 56% and flat planetary ground in the bottom 44%.
+      // Split-draw so the artwork's horizon ALWAYS aligns right above Row 1, and the illustrated ground
+      // fills seamlessly beneath all lanes with zero rectangular overlays!
+      const srcHoriz = Math.round(bgImg.height * 0.56);
+      const srcGroundH = bgImg.height - srcHoriz;
+      const dstSkyH = Math.max(80, horizonY);
+      const dstGroundH = Math.max(60, viewH - dstSkyH);
+      const tileW = Math.max(viewW, Math.round(bgImg.width * (viewH / bgImg.height)));
+
+      // Parallax Sky & Cliffs (slower 0.28x scroll for real depth)
+      const skyOff = -(camX * 0.28) % tileW;
       for (let i = -1; i <= 2; i++) {
-        const dx = Math.round(scrollOffset + i * tileW);
+        const dx = Math.round(skyOff + i * tileW);
         if (dx + tileW < 0 || dx > viewW) continue;
         ctx.save();
         if (Math.abs(i) % 2 === 1) {
           ctx.translate(dx + tileW, 0);
           ctx.scale(-1, 1);
-          ctx.drawImage(bgImg, 0, 0, tileW, tileH);
+          ctx.drawImage(bgImg, 0, 0, bgImg.width, srcHoriz + 2, 0, 0, tileW, dstSkyH + 2);
         } else {
-          ctx.drawImage(bgImg, dx, 0, tileW, tileH);
+          ctx.drawImage(bgImg, 0, 0, bgImg.width, srcHoriz + 2, dx, 0, tileW, dstSkyH + 2);
         }
         ctx.restore();
       }
 
-      // Gentle atmospheric ground-depth gradient (preserves hand-drawn texture, boosts sprite contrast)
-      const depthGrad = ctx.createLinearGradient(0, gridTop - 22, 0, viewH);
-      depthGrad.addColorStop(0, 'rgba(10,12,18,0.0)');
-      depthGrad.addColorStop(0.25, 'rgba(10,12,18,0.14)');
-      depthGrad.addColorStop(0.85, 'rgba(8,10,16,0.28)');
-      depthGrad.addColorStop(1, 'rgba(8,10,16,0.52)');
-      ctx.fillStyle = depthGrad;
-      ctx.fillRect(0, gridTop - 22, viewW, viewH - (gridTop - 22));
+      // Ground Plane (1.0x world-locked scroll so units & bases stay planted on the dirt!)
+      const gndOff = -camX % tileW;
+      for (let i = -1; i <= 2; i++) {
+        const dx = Math.round(gndOff + i * tileW);
+        if (dx + tileW < 0 || dx > viewW) continue;
+        ctx.save();
+        if (Math.abs(i) % 2 === 1) {
+          ctx.translate(dx + tileW, 0);
+          ctx.scale(-1, 1);
+          ctx.drawImage(bgImg, 0, srcHoriz, bgImg.width, srcGroundH, 0, dstSkyH, tileW, dstGroundH);
+        } else {
+          ctx.drawImage(bgImg, 0, srcHoriz, bgImg.width, srcGroundH, dx, dstSkyH, tileW, dstGroundH);
+        }
+        ctx.restore();
+      }
+
+      // Subtle atmospheric bottom vignette for UI dock contrast
+      const footGrad = ctx.createLinearGradient(0, viewH - 52, 0, viewH);
+      footGrad.addColorStop(0, 'rgba(8,10,16,0)');
+      footGrad.addColorStop(1, 'rgba(8,10,16,0.48)');
+      ctx.fillStyle = footGrad;
+      ctx.fillRect(0, viewH - 52, viewW, 52);
     } else {
       ctx.fillStyle = '#151921';
       ctx.fillRect(0, 0, viewW, viewH);
@@ -282,16 +311,10 @@ window.HF_RENDERER = (function () {
     ctx.translate(-Math.round(camX), 0);
 
     // =========================================================================
-    // 2. TRANSLUCENT PvZ-STYLE LANE SHADING OVER THE ILLUSTRATED GROUND
+    // 2. ULTRA-SUBTLE GROUND-EMBEDDED LANE TILES (Zero Floating Boxes or Hard Lines!)
     // =========================================================================
     const selDef = b.selectedCardId ? window.HF_DATA.getUnitById(b.selectedCardId) : null;
     const pulse = 0.55 + 0.35 * Math.sin(now * 0.006);
-
-    // Soft top & bottom borders framing the active lane road on the illustrated ground
-    ctx.fillStyle = wx.edge;
-    ctx.fillRect(BASE_W, gridTop - 2, b.cols * CELL_W, 2);
-    ctx.fillStyle = 'rgba(0,0,0,0.34)';
-    ctx.fillRect(BASE_W, gridTop + gridH, b.cols * CELL_W, 3);
 
     for (let r = 0; r < b.rows; r++) {
       const ry = gridTop + r * rowH;
@@ -299,17 +322,17 @@ window.HF_RENDERER = (function () {
       for (let c = 0; c < b.cols; c++) {
         const cx = BASE_W + c * CELL_W;
         const checker = (r + c) % 2 === 0;
-        // Translucent PvZ checkerboard shading so the hand-drawn ground texture shines right through!
-        ctx.fillStyle = checker ? wx.tintA : wx.tintB;
+        // Whisper-soft ground-integrated shading (lets 90%+ of illustrated ground show naturally)
+        ctx.fillStyle = checker ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.085)';
         ctx.fillRect(cx, ry, CELL_W, rowH);
 
-        // Soft glowing deploy pad with corner brackets
+        // Soft glowing ground-painted deploy pad
         if (b.phase === 'player' && !b.targetingOrbital && selDef) {
           if (window.HF_ENGINE.canDeployCardAt(selDef.id, r, c).ok) {
             const isAir = selDef.layer === 'air';
-            const padX = cx + 5, padY = ry + 5, padW = CELL_W - 10, padH = rowH - 10;
-            roundRectPath(ctx, padX, padY, padW, padH, 9);
-            ctx.fillStyle = isAir ? `rgba(45,226,230,${0.16 + pulse * 0.12})` : `rgba(255,232,31,${0.16 + pulse * 0.12})`;
+            const padX = cx + 6, padY = ry + 6, padW = CELL_W - 12, padH = rowH - 12;
+            roundRectPath(ctx, padX, padY, padW, padH, 10);
+            ctx.fillStyle = isAir ? `rgba(45,226,230,${0.15 + pulse * 0.12})` : `rgba(255,232,31,${0.15 + pulse * 0.12})`;
             ctx.fill();
             ctx.strokeStyle = isAir ? `rgba(45,226,230,${0.72 + pulse * 0.25})` : `rgba(255,232,31,${0.72 + pulse * 0.25})`;
             ctx.lineWidth = 1.8;
@@ -319,64 +342,38 @@ window.HF_RENDERER = (function () {
       }
 
       if (r === b.selectedRow && b.rows > 1) {
-        ctx.fillStyle = 'rgba(255,232,31,0.09)';
+        ctx.fillStyle = 'rgba(255,232,31,0.07)';
         ctx.fillRect(BASE_W, ry, b.cols * CELL_W, rowH);
       }
 
-      // Delicate mowed-row divider shadow
+      // Soft ground track line between multi-lane rows only
       if (r > 0) {
-        ctx.fillStyle = 'rgba(0,0,0,0.22)';
-        ctx.fillRect(BASE_W, ry, b.cols * CELL_W, 1.5);
-        ctx.fillStyle = 'rgba(255,255,255,0.08)';
-        ctx.fillRect(BASE_W, ry + 1.5, b.cols * CELL_W, 1);
+        ctx.fillStyle = 'rgba(0,0,0,0.14)';
+        ctx.fillRect(BASE_W, ry, b.cols * CELL_W, 1);
       }
     }
 
     // =========================================================================
-    // 3. SOFTLY BLENDED OUTPOST & ENEMY GROUND PADS (Alpha-feathered, no boxes)
+    // 3. BASES PLANTED DIRECTLY ON THE ILLUSTRATED PLANETARY FLOOR (Zero Pad Boxes!)
     // =========================================================================
-    const padH = Math.max(gridH, 96);
-    const padTop = Math.max(skyH, Math.round(gridTop + (gridH - padH) * 0.5));
-
-    const lhsGrad = ctx.createLinearGradient(0, padTop, BASE_W + 10, padTop);
-    lhsGrad.addColorStop(0, 'rgba(38,46,60,0.82)');
-    lhsGrad.addColorStop(0.82, 'rgba(48,58,74,0.68)');
-    lhsGrad.addColorStop(1, 'rgba(48,58,74,0)');
-    ctx.fillStyle = lhsGrad;
-    ctx.fillRect(0, padTop, BASE_W + 10, padH);
-    // Subtle painted hazard dashes at LHS front edge
-    ctx.fillStyle = 'rgba(255,232,31,0.62)';
-    for (let hy = padTop + 6; hy < padTop + padH - 6; hy += 14) {
-      ctx.fillRect(BASE_W - 4, hy, 3.5, 7);
-    }
-
+    const padH = Math.max(gridH, 86);
+    const padTop = Math.round(gridTop + (gridH - padH) * 0.5);
     const rhsX = BASE_W + b.cols * CELL_W;
-    const isBugs = b.stage.faction === 'terminids';
-    const rhsGrad = ctx.createLinearGradient(rhsX - 12, padTop, rhsX + BASE_W, padTop);
-    rhsGrad.addColorStop(0, isBugs ? 'rgba(72,26,46,0)' : 'rgba(36,42,56,0)');
-    rhsGrad.addColorStop(0.22, isBugs ? 'rgba(72,26,46,0.68)' : 'rgba(36,42,56,0.72)');
-    rhsGrad.addColorStop(1, isBugs ? 'rgba(54,18,34,0.85)' : 'rgba(26,31,42,0.85)');
-    ctx.fillStyle = rhsGrad;
-    ctx.fillRect(rhsX - 12, padTop, BASE_W + 12, padH);
 
-    // Ground-painted Midfield Tactical Line
+    // Subtle worn paint midfield line directly on the dirt (no floating black pill)
     const midX = BASE_W + b.midCol * CELL_W;
     ctx.save();
-    ctx.strokeStyle = 'rgba(255,232,31,0.52)';
-    ctx.setLineDash([7, 6]);
-    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = 'rgba(255,232,31,0.34)';
+    ctx.setLineDash([6, 7]);
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(midX, gridTop + 4);
     ctx.lineTo(midX, gridTop + gridH - 4);
     ctx.stroke();
     ctx.restore();
-    ctx.fillStyle = 'rgba(15,19,27,0.78)';
-    roundRectPath(ctx, midX - 25, gridTop - 16, 50, 14, 5);
-    ctx.fill();
-    ctx.font = `900 8.5px ${UI_FONT}`;
+    ctx.font = `900 8px ${UI_FONT}`;
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#ffe81f';
-    ctx.fillText('MIDFIELD', midX, gridTop - 6);
+    drawOutlinedText(ctx, 'MID', midX, gridTop + gridH + 11, 'rgba(255,232,31,0.82)', 'rgba(0,0,0,0.8)', 2.4);
 
     // 4. Telegraphed Next-Turn Enemy Breaches
     (b.nextBreaches || []).forEach(br => {
