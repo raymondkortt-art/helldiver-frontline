@@ -2,6 +2,15 @@
 
 ## Latest Entries (Keep Latest 5)
 
+### v0.3.0 — 2026-12-13
+- **Status:** AAA 公主連結 Art & Polish Overhaul (Illustrated Battlefield Ground + 2 New Dedicated Sprites + Alive Chibi Animation + Weather + UB Cut-In, pushed to GitHub Pages).
+- **Implemented:**
+  - **Illustrated Hand-Drawn Battlefield (`js/renderer.js`):** Removed opaque flat ground rectangles; full hand-painted `bg_*.webp` artwork now extends seamlessly across the entire battlefield with translucent PvZ checkerboard lane shading and alpha-feathered outpost pads.
+  - **2 New Dedicated Carbot Sprites (`assets/bld_buff.webp`, `assets/bld_bunker.webp`):** Generated custom Supply Beacon & Shield Bunker sprites (38 embedded WebP assets total in `js/assets.js`; zero reused structure art).
+  - **公主連結 Typography & Glossy Portrait Chrome (`css/style.css`, `js/ui.js`):** Replaced monospace font with clean bold anime-game UI typography, added glossy top-sheen portrait frames, golden `★`–`★★★` field promotion stars, and pulsing ready shimmer.
+  - **Alive Chibi Motion, Planetary Weather & Orbital UB Cut-In (`js/renderer.js`, `js/engine.js`):** Added squash-and-stretch idle breathing, walk lean, recoil tilt + bright muzzle flashes, outlined bounce-scale damage popups, per-planet ambient weather (dust, rain, embers, ash, motes), and a dramatic Priconne-style Orbital "Union Burst" cut-in banner.
+- **Verified:** `node --check` passed on all JS modules + `sw.js`; headless combat & Orbital UB Cut-In tests passed.
+
 ### v0.2.2 — 2026-12-13
 - **Status:** Proportional 1–2 Lane Height (PvZ 1-Lane Framing) + Universal Attack-First & Step-by-Step Move-Check Turn Logic (pushed to GitHub Pages).
 - **Implemented:**

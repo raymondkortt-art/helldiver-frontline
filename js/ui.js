@@ -1,4 +1,4 @@
-/* Helldiver Frontline — UI Controller & Turn Resolution Loop (v0.2.1) */
+/* Helldiver Frontline — UI Controller & Turn Resolution Loop (v0.3.0) */
 window.HF_UI = (function () {
   let deckMode = 'units';
   let resolveTimer = null;
@@ -423,12 +423,14 @@ window.HF_UI = (function () {
         + (rank > 1 ? ' is-mk' : '');
 
       const tag = item.layer === 'air' ? 'AIR' : item.vSpan >= 5 ? 'ALL' : item.type === 'lane_building' ? '1/L' : item.vSpan > 0 ? `±${item.vSpan}` : '1L';
+      const starsHtml = deckMode === 'units' ? `<span class="card-stars">${'★'.repeat(rank)}</span>` : '';
       card.innerHTML = `
         <span class="card-tag">${tag}</span>
         <span class="card-cost">${item.cost}R</span>
         <img src="${(window.HF_ASSETS && window.HF_ASSETS[item.sprite]) || ''}" alt="${item.short}" />
+        ${starsHtml}
         <div class="card-footer">
-          <div class="card-name">${item.short}${rank > 1 ? ` M${rank}` : ''}</div>
+          <div class="card-name">${item.short}</div>
           <div class="card-bar"><div class="card-bar-fill" style="width:${barPct}%"></div></div>
         </div>
         ${cd > 0 ? `<div class="card-cd">${cd}T</div>` : ''}

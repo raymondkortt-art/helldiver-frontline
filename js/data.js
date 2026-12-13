@@ -92,14 +92,14 @@ window.HF_DATA = (function () {
       desc: '1/Lane Building: +60 REQ/turn (+60/lv). Protect it!'
     },
     {
-      id: 'bld_buff', name: 'Supply Beacon', short: 'BEACON', sprite: 'prop_pod',
+      id: 'bld_buff', name: 'Supply Beacon', short: 'BEACON', sprite: 'bld_buff',
       type: 'lane_building', layer: 'ground', deployZone: 'midfield',
       cost: 140, cd: 2, hp: 260, atk: 0, move: 0, spd: 1, hRange: 0, vSpan: 0,
       canHitAir: false, armor: 0.14, laneAtkBuff: 0.25, laneHpBuff: 0.15,
       desc: '1/Lane Building: Allies in this row gain +25% ATK (+25%/lv).'
     },
     {
-      id: 'bld_bunker', name: 'Shield Bunker', short: 'BUNKER', sprite: 'base_se',
+      id: 'bld_bunker', name: 'Shield Bunker', short: 'BUNKER', sprite: 'bld_bunker',
       type: 'lane_building', layer: 'ground', deployZone: 'midfield',
       cost: 160, cd: 2, hp: 460, atk: 38, move: 0, spd: 1, hRange: 3, vSpan: 1,
       canHitAir: true, aaBonus: 1.2, armor: 0.28,

@@ -1,4 +1,4 @@
-const CACHE = 'hf-cache-v0.2.2';
+const CACHE = 'hf-cache-v0.3.0';
 const CORE = ['./', './index.html', './css/style.css', './js/assets.js', './js/data.js', './js/audio.js', './js/engine.js', './js/renderer.js', './js/ui.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

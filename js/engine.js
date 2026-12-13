@@ -354,6 +354,8 @@ window.HF_ENGINE = (function () {
     battle.orbitalCharge = 0;
     battle.targetingOrbital = false;
     const type = battle.orbitalType || '500kg';
+    const oDef = window.HF_DATA.ORBITALS.find(o => o.id === type) || window.HF_DATA.ORBITALS[0];
+    battle.ubCutIn = { name: oDef.name.toUpperCase(), color: type === 'ems' ? '#2de2e6' : '#ffe81f', timer: 1.0 };
     const baseDmg = 175 + (save.orbitalTechLv - 1) * 50 + battle.baseLv * 25;
     let hits = 0;
 
