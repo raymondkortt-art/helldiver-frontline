@@ -18,7 +18,7 @@
         <div class="brand-badge">SE</div>
         <div>
           <div class="brand-title">HELLDIVER FRONTLINE</div>
-          <div class="brand-sub">TURN-BASED BASE WAR • v0.2.0</div>
+          <div class="brand-sub">TURN-BASED BASE WAR • v0.2.1</div>
         </div>
       </div>
       <div class="top-actions">
@@ -61,68 +61,84 @@
       <div id="armory-list" class="armory-list"></div>
     </main>
 
-    <!-- SCREEN 3: BATTLE -->
+    <!-- SCREEN 3: BATTLE (Priconne Floating HUD + PvZ Blended Battlefield + Bottom Portrait Dock) -->
     <main id="screen-battle" class="screen">
-      <div class="battle-top">
-        <div class="battle-meta">
-          <span id="lbl-stage" class="badge-yellow">STG 1</span>
-          <span id="lbl-turn" class="badge-dark">T1</span>
-          <span id="lbl-units" class="badge-dark">0/50</span>
-        </div>
-        <div class="battle-btns">
-          <button id="btn-auto" class="mini-btn cyan" title="Auto-deploy affordable units">AUTO</button>
-          <button id="btn-speed" class="mini-btn">1×</button>
-          <button id="btn-retreat" class="mini-btn danger">EXIT</button>
-        </div>
-      </div>
-
-      <div class="radar-bar">
-        <button id="btn-pan-lhs" class="pan-btn">◀LHS</button>
-        <div class="radar-wrap" title="Tap or drag radar to pan battlefield">
-          <canvas id="radar-canvas"></canvas>
-        </div>
-        <button id="btn-pan-mid" class="pan-btn">FRONT</button>
-        <button id="btn-pan-rhs" class="pan-btn">RHS▶</button>
-      </div>
-
       <div class="canvas-wrap">
         <canvas id="battle-canvas"></canvas>
-        <div id="lane-rail" class="lane-rail"></div>
-      </div>
 
-      <div id="inspector-bar" class="inspector-bar">
-        <span id="lbl-hint">Tap a glowing cell to deploy, or swipe battlefield left/right.</span>
-        <div class="insp-actions">
-          <button id="btn-upgrade-bld" class="mini-btn accent" style="display:none;">UP</button>
-          <button id="btn-sell-bld" class="mini-btn danger" style="display:none;">SELL</button>
-        </div>
-      </div>
-
-      <div class="cmd-strip">
-        <div class="req-box">
-          <div class="req-top">
-            <span id="lbl-req">REQ 260/700</span>
-            <span id="lbl-inc">+105/T</span>
+        <!-- Priconne-Style Floating Top HUD over Sky Band -->
+        <div class="hud-top-overlay">
+          <div class="hud-row">
+            <div class="hud-pill-group">
+              <span id="lbl-stage" class="hud-stage">STG 1</span>
+              <span id="lbl-turn" class="hud-stat">T1</span>
+              <span id="lbl-units" class="hud-stat">0/50</span>
+            </div>
+            <div class="hud-ctrl-group">
+              <button id="btn-auto" class="hud-btn cyan" title="Auto-deploy affordable units">AUTO</button>
+              <button id="btn-speed" class="hud-btn">1×</button>
+              <button id="btn-battle-help" class="hud-btn" title="Tactical Guide">?</button>
+              <button id="btn-retreat" class="hud-btn danger">EXIT</button>
+            </div>
           </div>
-          <div class="req-track"><div id="bar-req" class="req-fill"></div></div>
+
+          <div class="hud-radar-strip">
+            <button id="btn-pan-lhs" class="pan-btn">◀</button>
+            <div class="radar-wrap" title="Tap or drag radar to pan battlefield">
+              <canvas id="radar-canvas"></canvas>
+            </div>
+            <button id="btn-pan-mid" class="pan-btn">FRONT</button>
+            <button id="btn-pan-rhs" class="pan-btn">▶</button>
+          </div>
         </div>
-        <button id="btn-base-up" class="cmd-btn">BASE UP<small id="lbl-base-cost">150R</small></button>
-        <button id="btn-promote" class="cmd-btn cyan">MK+<small id="lbl-promo-cost">74R</small></button>
-        <button id="btn-orbital" class="cmd-btn red"><span id="lbl-orb-name">500KG</span><small id="lbl-orb-pct">40%</small></button>
-        <button id="btn-end-turn" class="cmd-btn end-turn">END<br/>TURN</button>
+
+        <!-- Lane Quick-Select Pills -->
+        <div id="lane-rail" class="lane-rail"></div>
+
+        <!-- Floating Tactical Inspector Overlay -->
+        <div id="inspector-bar" class="inspector-float">
+          <span id="lbl-hint">Tap a glowing ground pad to deploy, or swipe battlefield left/right.</span>
+          <div class="insp-actions">
+            <button id="btn-upgrade-bld" class="mini-btn accent" style="display:none;">UP</button>
+            <button id="btn-sell-bld" class="mini-btn danger" style="display:none;">SELL</button>
+          </div>
+        </div>
       </div>
 
-      <div class="deck-tabs">
-        <button id="tab-units" class="deck-tab active">UNITS</button>
-        <button id="tab-builds" class="deck-tab">BUILDINGS &amp; SENTRIES (WALL–MID)</button>
-      </div>
-      <div id="deck-grid" class="deck-grid"></div>
+      <!-- Priconne-Style Bottom Character Portrait Dock -->
+      <section class="priconne-dock">
+        <div class="dock-req-row">
+          <div class="req-meter">
+            <div class="req-top">
+              <span id="lbl-req">REQ 260/700</span>
+              <span id="lbl-inc">+105/T</span>
+            </div>
+            <div class="req-track"><div id="bar-req" class="req-fill"></div></div>
+          </div>
+          <div class="deck-tabs">
+            <button id="tab-units" class="deck-tab active">UNITS</button>
+            <button id="tab-builds" class="deck-tab">BUILD</button>
+          </div>
+        </div>
+
+        <div id="deck-grid" class="deck-portrait-strip"></div>
+
+        <div class="dock-cmd-row">
+          <button id="btn-base-up" class="cmd-btn">BASE UP<small id="lbl-base-cost">150R</small></button>
+          <button id="btn-promote" class="cmd-btn cyan">MK+<small id="lbl-promo-cost">74R</small></button>
+          <button id="btn-orbital" class="cmd-btn orbital-ub">
+            <span id="lbl-orb-name">500KG</span>
+            <small id="lbl-orb-pct">40%</small>
+          </button>
+          <button id="btn-end-turn" class="cmd-btn end-turn">END TURN</button>
+        </div>
+      </section>
     </main>
 
     <!-- BOTTOM NAV -->
     <nav id="bottom-nav" class="bottom-nav">
-      <button id="nav-hub" class="nav-btn active">WAR MAP</button>
-      <button id="nav-armory" class="nav-btn">ARMORY</button>
+      <button id="nav-hub" class="nav-btn active"><span class="nav-ico">◈</span><span>WAR MAP</span></button>
+      <button id="nav-armory" class="nav-btn"><span class="nav-ico">❖</span><span>ARMORY</span></button>
     </nav>
 
     <!-- RESULT MODAL -->

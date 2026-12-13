@@ -1,4 +1,4 @@
-/* Helldiver Frontline — UI Controller & Turn Resolution Loop (v0.2.0) */
+/* Helldiver Frontline — UI Controller & Turn Resolution Loop (v0.2.1) */
 window.HF_UI = (function () {
   let deckMode = 'units';
   let resolveTimer = null;
@@ -27,6 +27,8 @@ window.HF_UI = (function () {
     });
 
     $('btn-help').addEventListener('click', () => { window.HF_AUDIO.click(); $('modal-help').classList.remove('hidden'); });
+    const battleHelp = $('btn-battle-help');
+    if (battleHelp) battleHelp.addEventListener('click', () => { window.HF_AUDIO.click(); $('modal-help').classList.remove('hidden'); });
     $('btn-help-close').addEventListener('click', () => { window.HF_AUDIO.click(); $('modal-help').classList.add('hidden'); });
 
     $('nav-hub').addEventListener('click', () => showScreen('hub'));
@@ -143,6 +145,7 @@ window.HF_UI = (function () {
   }
 
   function showScreen(name) {
+    document.body.classList.toggle('in-battle', name === 'battle');
     ['hub', 'armory', 'battle'].forEach(s => {
       $(`screen-${s}`).classList.toggle('active', s === name);
     });
@@ -300,7 +303,7 @@ window.HF_UI = (function () {
       refreshBattleUI();
     } else if (b.selectedCardId) {
       const check = window.HF_ENGINE.canDeployCardAt(b.selectedCardId, row, col);
-      setHint(check.reason || 'Select a glowing cell to deploy.');
+      setHint(check.reason || 'Tap a glowing ground pad to deploy.');
       b.inspectedUid = null;
       refreshBattleUI();
     }
@@ -396,15 +399,27 @@ window.HF_UI = (function () {
     items.forEach(item => {
       const cd = b.cooldowns[item.id] || 0;
       const canAfford = b.req >= item.cost;
-      const card = document.createElement('div');
-      card.className = 'unit-card' + (b.selectedCardId === item.id ? ' selected' : '') + (!canAfford ? ' cant-afford' : '');
-      const tag = item.layer === 'air' ? 'AIR' : item.vSpan >= 5 ? 'ALL' : item.type === 'lane_building' ? '1/L' : item.vSpan > 0 ? `±${item.vSpan}` : '1L';
+      const isReady = canAfford && cd === 0 && b.phase === 'player';
       const rank = b.fieldRanks[item.id] || 1;
+      const barPct = Math.min(100, Math.round((b.req / Math.max(1, item.cost)) * 100));
+
+      const card = document.createElement('div');
+      card.className = 'unit-card'
+        + (b.selectedCardId === item.id ? ' selected' : '')
+        + (isReady ? ' ready' : '')
+        + (!canAfford ? ' cant-afford' : '')
+        + (item.layer === 'air' ? ' is-air' : '')
+        + (rank > 1 ? ' is-mk' : '');
+
+      const tag = item.layer === 'air' ? 'AIR' : item.vSpan >= 5 ? 'ALL' : item.type === 'lane_building' ? '1/L' : item.vSpan > 0 ? `±${item.vSpan}` : '1L';
       card.innerHTML = `
         <span class="card-tag">${tag}</span>
+        <span class="card-cost">${item.cost}R</span>
         <img src="${(window.HF_ASSETS && window.HF_ASSETS[item.sprite]) || ''}" alt="${item.short}" />
-        <div class="card-name">${item.short}${rank > 1 ? ` M${rank}` : ''}</div>
-        <div class="card-cost">${item.cost}R</div>
+        <div class="card-footer">
+          <div class="card-name">${item.short}${rank > 1 ? ` M${rank}` : ''}</div>
+          <div class="card-bar"><div class="card-bar-fill" style="width:${barPct}%"></div></div>
+        </div>
         ${cd > 0 ? `<div class="card-cd">${cd}T</div>` : ''}
       `;
       card.addEventListener('click', () => {

@@ -2,14 +2,20 @@
 
 ## Latest Entries (Keep Latest 5)
 
+### v0.2.1 — 2026-12-13
+- **Status:** PvZ Integrated Terrain Blending + Princess Connect! Re:Dive (公主連結) UI Layout Overhaul (Super Earth palette preserved).
+- **Implemented:**
+  - **PvZ-Style Blended Planetary Terrain (`js/renderer.js`):** Parallax planetary horizon (`bg_*.webp`) flows organically into a procedural ridge/berm edge and planet-matched alternating checkerboard terrain rows across all 5 planets (Crimsica clay, Malevelon twilight moss, Hellmire volcanic ash/embers, Vernen highland rock, Super Earth urban lawn) with deterministic pebbles, tufts, and zero harsh gridlines.
+  - **Grounded Bases & Soft Tactical Indicators:** LHS Super Earth concrete pad with hazard curb, RHS Terminid organic creep / Automaton steel edge, soft glowing rounded ground pads for deployable cells, and ground-painted midfield stripe.
+  - **Priconne-Style UI Layout (`index.html`, `css/style.css`, `js/ui.js`):** Hides main app header during battle; floats top-left Stage/Turn/Unit Cap pill, top-right `AUTO`/`1×`/`?`/`EXIT` controls, and slim translucent Radar strip over the sky band; floats the tactical inspector pill over the bottom canvas edge; upgrades the bottom deck into a horizontal scrollable **Priconne portrait dock** with large framed Chibi portraits, corner cost/role tags, ready glow rims, slim REQ energy meter, UB-style glowing Orbital button, and bold `END TURN` trigger.
+- **Verified:** `node --check` passed on all JS modules + `sw.js`; headless combat verification passed; Canvas preview & ZIP built.
+
 ### v0.2.0 — 2026-12-13
 - **Status:** Major Playability, Animation Juice, Tactical UX & PWA Upgrade (pushed to GitHub Pages).
 - **Implemented:**
-  - **Juicy Animated Combat (`js/renderer.js`):** Smooth cell-to-cell walk hops (`visCol/visRow`), Hellpod sky-drop animations on deploy, attack lunge/recoil, flying projectiles (bullets, cyan sniper rails, arching acid globs, twin rockets, jagged Arc lightning), particle bursts, screen-shake, and glowing active-turn ring + auto-follow camera during `END TURN`.
-  - **Telegraphed Breaches & Mid-Lane Supply Pods (`js/engine.js`):** Pulsing red `BREACH !` / `AIR !` next-turn spawn markers on RHS cells, plus green **Supply Pods** dropping mid-lane every 3 turns (`+160 REQ` + 2-turn `+25% ATK` Squad Overclock!).
-  - **3 Selectable Orbital Stratagems:** Switch between **Eagle 500KG** (3×3 blast), **Orbital Laser** (full-row armor-piercing sweep), and **EMS Strike** (3×3 2-turn freeze) in Armory or mid-battle.
-  - **1-Tap Mobile UX & PWA:** Quick-pan radar buttons (`◀LHS`, `FRONT`, `RHS▶`), smart `AUTO` deploy button, Lane Building `SELL` (+50% refund), `?` Tactical Field Manual modal, plus `manifest.json` & `sw.js` for mobile Home Screen installation.
-- **Verified:** `node --check` passed on all JS modules + `sw.js`; headless combat test passed Supply Pods, 3 Orbitals, Auto-Deploy, Demolish refund, and Turn Resolution.
+  - **Juicy Animated Combat (`js/renderer.js`):** Smooth cell-to-cell walk hops (`visCol/visRow`), Hellpod sky-drop animations on deploy, attack lunge/recoil, flying projectiles, particle bursts, screen-shake, and glowing active-turn ring + auto-follow camera during `END TURN`.
+  - **Telegraphed Breaches & Mid-Lane Supply Pods (`js/engine.js`):** Pulsing `BREACH !` / `AIR !` markers and mid-lane Supply Pods (`+160 REQ` + 2-turn `+25% ATK`).
+  - **3 Selectable Orbital Stratagems & PWA:** Eagle 500KG, Orbital Laser, EMS Strike, quick-pan radar, `AUTO` deploy, Building `SELL`, `?` Field Manual, `manifest.json`, `sw.js`.
 
 ### v0.1.0 — 2026-12-13
 - Initial playable 1–5 row turn-based grid-lane base-war prototype with 36 Carbot-chibi `.webp` assets, dual-layer Ground+Air grid, cross-lane reach, 1/lane buildings, Mechs/APCs/Flyers, and Armory upgrades.
