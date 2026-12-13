@@ -1,4 +1,4 @@
-/* Helldiver Frontline — PvZ Blended Planetary Terrain & Animated Grid Renderer (v0.2.1) */
+/* Helldiver Frontline — PvZ Blended Planetary Terrain & Animated Grid Renderer (v0.2.2) */
 window.HF_RENDERER = (function () {
   const BASE_W = 92;
   const CELL_W = 68;
@@ -125,19 +125,30 @@ window.HF_RENDERER = (function () {
     focusCol(Math.min(b.cols - 2, front + 1));
   }
 
+  const MAX_ROW_H = 84;
+
   function getGridMetrics(b) {
     const skyH = Math.round(viewH * SKY_RATIO);
     const bottomPad = 36; // space for floating inspector pill
-    const gridH = Math.max(120, viewH - skyH - bottomPad);
-    const rowH = gridH / b.rows;
-    return { skyH, gridH, rowH, bottomPad };
+    const availH = Math.max(110, viewH - skyH - bottomPad);
+    const rowH = Math.min(MAX_ROW_H, availH / b.rows);
+    const gridH = rowH * b.rows;
+    const gridTop = skyH + Math.round((availH - gridH) * 0.5);
+    return { skyH, gridTop, gridH, rowH, availH, bottomPad };
+  }
+
+  function getLaneBounds() {
+    const b = window.HF_ENGINE.getBattle();
+    if (!b) return null;
+    const { gridTop, gridH } = getGridMetrics(b);
+    return { top: gridTop, height: gridH };
   }
 
   function cellCenter(b, row, col) {
-    const { skyH, rowH } = getGridMetrics(b);
+    const { gridTop, rowH } = getGridMetrics(b);
     return {
       x: BASE_W + (col + 0.5) * CELL_W,
-      y: skyH + (row + 0.5) * rowH,
+      y: gridTop + (row + 0.5) * rowH,
       rowH
     };
   }
@@ -196,9 +207,9 @@ window.HF_RENDERER = (function () {
     const rect = mainCanvas.getBoundingClientRect();
     const x = e.clientX - rect.left + camX;
     const y = e.clientY - rect.top;
-    const { skyH, rowH } = getGridMetrics(b);
-    if (y < skyH) return;
-    const row = Math.floor((y - skyH) / rowH);
+    const { gridTop, gridH, rowH } = getGridMetrics(b);
+    if (y < gridTop || y > gridTop + gridH) return;
+    const row = Math.floor((y - gridTop) / rowH);
     const col = Math.floor((x - BASE_W) / CELL_W);
     if (row >= 0 && row < b.rows && col >= 0 && col < b.cols) {
       onCellTapCb(row, col);
@@ -229,7 +240,7 @@ window.HF_RENDERER = (function () {
     }
 
     const ctx = mainCtx;
-    const { skyH, gridH, rowH } = getGridMetrics(b);
+    const { skyH, gridTop, gridH, rowH } = getGridMetrics(b);
     const biome = BIOMES[b.stage.bg] || BIOMES.bg_crimsica;
     ctx.clearRect(0, 0, viewW, viewH);
 
@@ -304,8 +315,23 @@ window.HF_RENDERER = (function () {
     const selDef = b.selectedCardId ? window.HF_DATA.getUnitById(b.selectedCardId) : null;
     const pulse = 0.55 + 0.35 * Math.sin((ts || 0) * 0.006);
 
+    // Natural non-playable planetary ground framing above/below active lanes (PvZ 1-lane style)
+    if (gridTop > skyH + 2) {
+      ctx.fillStyle = biome.ridge;
+      ctx.fillRect(0, skyH, worldW, gridTop - skyH);
+      ctx.fillStyle = biome.pebble;
+      for (let rx = 30; rx < worldW; rx += 76) {
+        ctx.beginPath();
+        ctx.ellipse(rx, skyH + (gridTop - skyH) * 0.52, 11, 5, 0.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Subtle curb along top edge of Row 1
+      ctx.fillStyle = biome.ridgeHi;
+      ctx.fillRect(BASE_W, gridTop - 2, b.cols * CELL_W, 2);
+    }
+
     for (let r = 0; r < b.rows; r++) {
-      const ry = skyH + r * rowH;
+      const ry = gridTop + r * rowH;
 
       for (let c = 0; c < b.cols; c++) {
         const cx = BASE_W + c * CELL_W;
@@ -369,27 +395,39 @@ window.HF_RENDERER = (function () {
       }
     }
 
-    // Soft bottom skirt edge below last row
-    const bottomEdgeY = skyH + gridH;
-    const skirtGrad = ctx.createLinearGradient(0, bottomEdgeY - 4, 0, viewH);
+    // Soft bottom skirt edge below last row (natural planetary foreground)
+    const bottomEdgeY = gridTop + gridH;
+    const skirtGrad = ctx.createLinearGradient(0, bottomEdgeY, 0, viewH);
     skirtGrad.addColorStop(0, biome.ridge);
     skirtGrad.addColorStop(1, '#0d1016');
     ctx.fillStyle = skirtGrad;
     ctx.fillRect(0, bottomEdgeY, worldW, viewH - bottomEdgeY);
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.fillRect(BASE_W, bottomEdgeY, b.cols * CELL_W, 3);
+    if (viewH - bottomEdgeY > 44) {
+      ctx.fillStyle = biome.pebble;
+      for (let rx = 56; rx < worldW; rx += 88) {
+        ctx.beginPath();
+        ctx.ellipse(rx, bottomEdgeY + 22, 12, 5, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
 
     // =========================================================================
     // 3. GROUNDED OUTPOST PADS (LHS Super Earth Concrete + RHS Hive/Bot Tarmac)
     // =========================================================================
+    const padH = Math.max(gridH, 96);
+    const padTop = Math.max(skyH, Math.round(gridTop + (gridH - padH) * 0.5));
+
     // LHS Concrete Outpost Pad
-    const lhsGrad = ctx.createLinearGradient(0, skyH, BASE_W, skyH);
+    const lhsGrad = ctx.createLinearGradient(0, padTop, BASE_W, padTop);
     lhsGrad.addColorStop(0, '#2a313d');
     lhsGrad.addColorStop(0.85, '#3b4454');
     lhsGrad.addColorStop(1, '#262d38');
     ctx.fillStyle = lhsGrad;
-    ctx.fillRect(0, skyH, BASE_W, gridH);
-    // Subtle painted hazard curb along right edge of LHS outpost
+    ctx.fillRect(0, padTop, BASE_W, padH);
     ctx.fillStyle = 'rgba(255,232,31,0.55)';
-    for (let hy = skyH + 4; hy < skyH + gridH - 4; hy += 14) {
+    for (let hy = padTop + 4; hy < padTop + padH - 4; hy += 14) {
       ctx.fillRect(BASE_W - 5, hy, 4, 7);
     }
 
@@ -397,19 +435,17 @@ window.HF_RENDERER = (function () {
     const rhsX = BASE_W + b.cols * CELL_W;
     const isBugs = b.stage.faction === 'terminids';
     ctx.fillStyle = isBugs ? '#3b1c26' : '#252b36';
-    ctx.fillRect(rhsX, skyH, BASE_W, gridH);
+    ctx.fillRect(rhsX, padTop, BASE_W, padH);
     if (isBugs) {
-      // Organic purple-crimson Terminid creep scallops spilling slightly onto last column
       ctx.fillStyle = '#4f2232';
-      for (let cy = skyH + 10; cy < skyH + gridH; cy += 22) {
+      for (let cy = padTop + 10; cy < padTop + padH; cy += 22) {
         ctx.beginPath();
         ctx.arc(rhsX + 2, cy, 12, 0, Math.PI * 2);
         ctx.fill();
       }
     } else {
-      // Automaton reinforced steel edge
       ctx.fillStyle = '#ff3b3b';
-      for (let hy = skyH + 6; hy < skyH + gridH - 6; hy += 18) {
+      for (let hy = padTop + 6; hy < padTop + padH - 6; hy += 18) {
         ctx.fillRect(rhsX + 1, hy, 3, 9);
       }
     }
@@ -421,17 +457,17 @@ window.HF_RENDERER = (function () {
     ctx.setLineDash([7, 6]);
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.moveTo(midX, skyH + 4);
-    ctx.lineTo(midX, skyH + gridH - 4);
+    ctx.moveTo(midX, gridTop + 4);
+    ctx.lineTo(midX, gridTop + gridH - 4);
     ctx.stroke();
     ctx.restore();
     ctx.fillStyle = 'rgba(15,19,27,0.72)';
-    roundRectPath(ctx, midX - 24, skyH - 13, 48, 13, 4);
+    roundRectPath(ctx, midX - 24, gridTop - 15, 48, 13, 4);
     ctx.fill();
     ctx.fillStyle = 'rgba(255,232,31,0.92)';
     ctx.font = 'bold 8px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('MIDFIELD', midX, skyH - 4);
+    ctx.fillText('MIDFIELD', midX, gridTop - 6);
 
     // 4. Telegraphed Next-Turn Enemy Breaches (Ground-painted pulsing rings)
     (b.nextBreaches || []).forEach(br => {
@@ -477,7 +513,7 @@ window.HF_RENDERER = (function () {
         const rangeCells = window.HF_ENGINE.getAttackRangeCells(ins, ins.row, ins.col, ins.team);
         rangeCells.forEach(rc => {
           const rx = BASE_W + rc.c * CELL_W + 4;
-          const ry = skyH + rc.r * rowH + 4;
+          const ry = gridTop + rc.r * rowH + 4;
           roundRectPath(ctx, rx, ry, CELL_W - 8, rowH - 8, 7);
           ctx.fillStyle = ins.team === 'player' ? 'rgba(45,226,230,0.22)' : 'rgba(255,59,59,0.24)';
           ctx.fill();
@@ -486,8 +522,8 @@ window.HF_RENDERER = (function () {
     }
 
     // 7. LHS Super Earth Base & RHS Enemy Base (Planted with ground shadows)
-    drawBase(ctx, 4, skyH, BASE_W - 8, gridH, 'base_se', b.playerBaseHp, b.playerBaseMaxHp, '#38e54d', `LV.${b.baseLv}`);
-    drawBase(ctx, rhsX + 4, skyH, BASE_W - 8, gridH, b.stage.enemyBaseSprite, b.enemyBaseHp, b.enemyBaseMaxHp, '#ff3b3b', 'ENEMY');
+    drawBase(ctx, 4, padTop, BASE_W - 8, padH, 'base_se', b.playerBaseHp, b.playerBaseMaxHp, '#38e54d', `LV.${b.baseLv}`);
+    drawBase(ctx, rhsX + 4, padTop, BASE_W - 8, padH, b.stage.enemyBaseSprite, b.enemyBaseHp, b.enemyBaseMaxHp, '#ff3b3b', 'ENEMY');
 
     // 8. Render Entities with Smooth Interpolation, Walk Hop, Hellpod Drop & Recoil!
     const sortedEnts = b.entities.filter(e => e.hp > 0).slice().sort((a, z) => {
@@ -828,5 +864,5 @@ window.HF_RENDERER = (function () {
     radarCtx.strokeRect(vx + 1, 1, Math.max(14, vw - 2), rh - 2);
   }
 
-  return { init, resize, resetCamera, focusCol, focusFrontline, render };
+  return { init, resize, resetCamera, focusCol, focusFrontline, getLaneBounds, render };
 })();

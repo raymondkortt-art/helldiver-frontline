@@ -370,6 +370,17 @@ window.HF_UI = (function () {
   function renderLaneRail(b) {
     const rail = $('lane-rail');
     rail.innerHTML = '';
+    if (b.rows <= 1) {
+      rail.style.display = 'none';
+      return;
+    }
+    rail.style.display = 'flex';
+    const bounds = window.HF_RENDERER.getLaneBounds && window.HF_RENDERER.getLaneBounds();
+    if (bounds) {
+      rail.style.top = `${bounds.top}px`;
+      rail.style.height = `${bounds.height}px`;
+      rail.style.bottom = 'auto';
+    }
     for (let r = 0; r < b.rows; r++) {
       const btn = document.createElement('button');
       btn.className = 'lane-pill' + (r === b.selectedRow ? ' active' : '');

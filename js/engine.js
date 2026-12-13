@@ -711,7 +711,7 @@ window.HF_ENGINE = (function () {
         );
         let patient = findPatient();
         if (!patient && ent.move > 0) {
-          advanceEntity(ent);
+          advanceEntity(ent, () => Boolean(findPatient()));
           patient = findPatient();
         }
         if (patient) {
@@ -724,12 +724,14 @@ window.HF_ENGINE = (function () {
         return true;
       }
 
+      // Universal rule: 1) If can attack now, attack & end turn (no move).
+      // 2) Otherwise move step-by-step; after EVERY step check attack -> stop & attack -> end turn.
       let target = findBestTarget(ent);
       let hitsBase = !target && canHitEnemyBase(ent);
       let moved = false;
 
       if (!target && !hitsBase && ent.move > 0) {
-        moved = advanceEntity(ent);
+        moved = advanceEntity(ent, () => Boolean(findBestTarget(ent) || canHitEnemyBase(ent)));
         target = findBestTarget(ent);
         hitsBase = !target && canHitEnemyBase(ent);
       }
@@ -778,7 +780,7 @@ window.HF_ENGINE = (function () {
     return false;
   }
 
-  function advanceEntity(ent) {
+  function advanceEntity(ent, stopCheckFn) {
     const dir = ent.team === 'player' ? 1 : -1;
     let moved = false;
     for (let s = 0; s < ent.move; s++) {
@@ -788,7 +790,7 @@ window.HF_ENGINE = (function () {
       ent.col = nextCol;
       moved = true;
       checkSupplyPickup(ent);
-      if (ent.hRange > 1 && (findBestTarget(ent) || canHitEnemyBase(ent))) break;
+      if (stopCheckFn && stopCheckFn()) break;
     }
     if (moved) window.HF_AUDIO.step();
     return moved;

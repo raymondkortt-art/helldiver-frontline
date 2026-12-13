@@ -2,6 +2,13 @@
 
 ## Latest Entries (Keep Latest 5)
 
+### v0.2.2 — 2026-12-13
+- **Status:** Proportional 1–2 Lane Height (PvZ 1-Lane Framing) + Universal Attack-First & Step-by-Step Move-Check Turn Logic (pushed to GitHub Pages).
+- **Implemented:**
+  - **Proportional Row Height (`js/renderer.js`, `js/ui.js`):** Capped `MAX_ROW_H = 84px`, vertically centered active lane strips in planetary terrain with natural ground framing above/below on 1–2 lane stages, hid redundant `L1` pill on 1-lane stages, and aligned multi-lane pills directly to active rows.
+  - **Attack-First & Step-by-Step Move Check (`js/engine.js`):** Every unit now checks attack first (attacking immediately & ending turn without moving); if no target is in range, advances 1 cell at a time and re-checks attack after **every step** (stopping immediately on step 1/2/3 when a target enters range, attacking, and ending its turn).
+- **Verified:** `node --check` passed; unit tests passed Attack-First (no move) and Step-1 Stop-and-Attack (`move: 3`, stopped at `col + 1` to attack).
+
 ### v0.2.1 — 2026-12-13
 - **Status:** PvZ Integrated Terrain Blending + Princess Connect! Re:Dive (公主連結) UI Layout Overhaul (Super Earth palette preserved).
 - **Implemented:**
