@@ -1,6 +1,5 @@
-/* Helldiver Frontline — UI Controller & Turn Resolution Loop (v0.3.3) */
+/* Helldiver Frontline — UI Controller & Turn Resolution Loop (v0.5.0 — Deck, Energy, Flat DEF, Skills) */
 window.HF_UI = (function () {
-  let deckMode = 'units';
   let resolveTimer = null;
   let lastStepAt = 0;
   let swReloading = false;
@@ -65,7 +64,7 @@ window.HF_UI = (function () {
       const b = window.HF_ENGINE.getBattle();
       if (!b || b.phase !== 'player') return;
       const n = window.HF_ENGINE.autoDeployTurn();
-      setHint(n > 0 ? `Auto-deployed ${n} action${n > 1 ? 's' : ''}! Press END TURN.` : 'Not enough REQ or spawn slots open.');
+      setHint(n > 0 ? `Auto-played ${n} action${n > 1 ? 's' : ''}! Press END TURN.` : 'Not enough Energy or open deploy pads.');
       refreshBattleUI();
     });
 
@@ -80,6 +79,13 @@ window.HF_UI = (function () {
     $('btn-retreat').addEventListener('click', () => {
       stopResolutionLoop();
       showScreen('hub');
+    });
+
+    $('btn-refresh').addEventListener('click', () => {
+      const r = window.HF_ENGINE.refreshHand();
+      if (!r.ok) setHint(r.reason);
+      else setHint('Hand refreshed (-1⚡)! Pick a card and tap Cols 1–3.');
+      refreshBattleUI();
     });
 
     $('btn-base-up').addEventListener('click', () => {
@@ -132,12 +138,9 @@ window.HF_UI = (function () {
       const b = window.HF_ENGINE.getBattle();
       if (!b || !b.inspectedUid) return;
       window.HF_ENGINE.demolishLaneBuilding(b.inspectedUid);
-      setHint('Building demolished (+50% REQ refunded).');
+      setHint('Building salvaged (+1⚡ Energy).');
       refreshBattleUI();
     });
-
-    $('tab-units').addEventListener('click', () => { deckMode = 'units'; renderDeck(); });
-    $('tab-builds').addEventListener('click', () => { deckMode = 'builds'; renderDeck(); });
 
     $('btn-res-armory').addEventListener('click', () => { $('modal-result').classList.add('hidden'); showScreen('armory'); });
     $('btn-res-replay').addEventListener('click', () => {
@@ -190,7 +193,7 @@ window.HF_UI = (function () {
 
   function renderHub() {
     const s = window.HF_ENGINE.getSave();
-    $('hub-deck-count').textContent = `DECK: ${s.deck.length}/8`;
+    $('hub-deck-count').textContent = `DECK: ${window.HF_ENGINE.getDeckSize()} CARDS`;
     const list = $('stage-list');
     list.innerHTML = '';
     window.HF_DATA.STAGES.forEach(st => {
@@ -216,18 +219,19 @@ window.HF_UI = (function () {
 
   function renderArmory() {
     const s = window.HF_ENGINE.getSave();
-    $('armory-deck-count').textContent = `${s.deck.length}/8`;
-    const bCostR = 130 + s.baseTechLv * 90, bCostS = 6 + s.baseTechLv * 4;
-    const oCostR = 130 + s.orbitalTechLv * 90, oCostS = 6 + s.orbitalTechLv * 4;
+    const deckSize = window.HF_ENGINE.getDeckSize();
+    $('armory-deck-count').textContent = `${deckSize}/${window.HF_ENGINE.MAX_DECK_SIZE}`;
+    const bCostR = 120 + s.baseTechLv * 80, bCostS = 5 + s.baseTechLv * 4;
+    const oCostR = 120 + s.orbitalTechLv * 80, oCostS = 5 + s.orbitalTechLv * 4;
     $('tech-row').innerHTML = `
       <div class="tech-card">
         <div class="tech-title">BASE TECH LV.${s.baseTechLv}</div>
-        <div class="tech-sub">+180 Base HP &amp; +35 Start REQ</div>
+        <div class="tech-sub">+8 Base Max HP per Lv</div>
         <button id="btn-tech-base" class="px-btn primary" style="width:100%">UP (${bCostR}R ${bCostS}S)</button>
       </div>
       <div class="tech-card">
         <div class="tech-title">ORBITAL LV.${s.orbitalTechLv}</div>
-        <div class="tech-sub">+50 Strike DMG &amp; Faster Charge</div>
+        <div class="tech-sub">+2 Strike DMG &amp; +2% Charge/T</div>
         <button id="btn-tech-orb" class="px-btn primary" style="width:100%">UP (${oCostR}R ${oCostS}S)</button>
       </div>
     `;
@@ -251,25 +255,32 @@ window.HF_UI = (function () {
 
     const list = $('armory-list');
     list.innerHTML = '';
+
+    // Combat Units (Unlock, Upgrade Lv.1-10, and Adjust Deck Copies 0-3)
     window.HF_DATA.UNITS.forEach(u => {
       const unlocked = s.unlockedUnits.includes(u.id);
-      const inDeck = s.deck.includes(u.id);
+      const copies = (s.deckCopies && s.deckCopies[u.id]) || 0;
       const stats = window.HF_ENGINE.getUnitStats(u.id, 1);
       const lv = stats.permLv;
-      const upR = 95 + lv * 70, upS = 4 + lv * 3;
-      const vTxt = u.vSpan >= 5 ? 'ALL LANES' : u.vSpan === 0 ? 'SAME LANE' : `±${u.vSpan} LANE`;
+      const upR = 90 + lv * 65, upS = 4 + lv * 3;
+      const vTxt = u.vSpan === 0 ? '1L' : `±${u.vSpan}L`;
       const card = document.createElement('div');
-      card.className = 'armory-card' + (inDeck ? ' in-deck' : '');
+      card.className = 'armory-card' + (copies > 0 ? ' in-deck' : '');
       card.innerHTML = `
         <img class="armory-img" src="${(window.HF_ASSETS && window.HF_ASSETS[u.sprite]) || ''}" alt="${u.name}" />
         <div class="armory-info">
-          <div class="armory-name">${u.name} ${unlocked ? `<span style="color:#ffe81f">LV.${lv}</span>` : ''}</div>
-          <div class="armory-stats">HP ${stats.hp} • ATK ${stats.atk} • RNG ${u.hRange} (${vTxt}) • SPD ${u.spd}${u.layer === 'air' ? ' • AIR' : ''}</div>
-          <div class="armory-desc">${u.desc}</div>
+          <div class="armory-name">${u.name} <span style="color:#ffe81f">${u.cost}⚡</span> ${unlocked ? `<span style="color:#2de2e6">LV.${lv}</span>` : ''}</div>
+          <div class="armory-stats">HP ${stats.hp} • ATK ${stats.atk} • DEF ${stats.def} • MV ${u.move} • RNG ${u.hRange}(${vTxt})${u.layer === 'air' ? ' • AIR' : ''}</div>
+          <div class="armory-desc"><strong>${u.skillName}:</strong> ${u.skillDesc}</div>
         </div>
         <div class="armory-actions">
           <button class="px-btn primary btn-up">${unlocked ? `UP ${upR}R/${upS}S` : `UNLOCK ${u.unlockCost}R`}</button>
-          ${unlocked ? `<button class="px-btn ${inDeck ? 'green' : ''} btn-eq">${inDeck ? 'IN DECK' : 'EQUIP'}</button>` : ''}
+          ${unlocked ? `
+            <div style="display:flex;align-items:center;gap:4px;justify-content:center;margin-top:4px;">
+              <button class="px-btn btn-dec" style="padding:3px 7px;">−</button>
+              <span style="font-size:11px;font-weight:900;color:#ffe81f;min-width:22px;text-align:center;">×${copies}</span>
+              <button class="px-btn green btn-inc" style="padding:3px 7px;">+</button>
+            </div>` : ''}
         </div>
       `;
       card.querySelector('.btn-up').addEventListener('click', () => {
@@ -277,8 +288,35 @@ window.HF_UI = (function () {
         updateHeader();
         renderArmory();
       });
-      const eqBtn = card.querySelector('.btn-eq');
-      if (eqBtn) eqBtn.addEventListener('click', () => { window.HF_ENGINE.toggleDeckUnit(u.id); renderArmory(); });
+      const decBtn = card.querySelector('.btn-dec');
+      const incBtn = card.querySelector('.btn-inc');
+      if (decBtn) decBtn.addEventListener('click', () => { window.HF_ENGINE.adjustDeckCopy(u.id, -1); renderArmory(); });
+      if (incBtn) incBtn.addEventListener('click', () => { window.HF_ENGINE.adjustDeckCopy(u.id, 1); renderArmory(); });
+      list.appendChild(card);
+    });
+
+    // Structures & Sentries (Always unlocked, adjustable Deck Copies 0-3)
+    window.HF_DATA.STRUCTURES.forEach(st => {
+      const copies = (s.deckCopies && s.deckCopies[st.id]) || 0;
+      const card = document.createElement('div');
+      card.className = 'armory-card' + (copies > 0 ? ' in-deck' : '');
+      card.innerHTML = `
+        <img class="armory-img" src="${(window.HF_ASSETS && window.HF_ASSETS[st.sprite]) || ''}" alt="${st.name}" />
+        <div class="armory-info">
+          <div class="armory-name">${st.name} <span style="color:#ffe81f">${st.cost}⚡</span> <span style="color:#93c5fd">STRUCT</span></div>
+          <div class="armory-stats">HP ${st.hp} • ATK ${st.atk} • DEF ${st.def} • RNG ${st.hRange}</div>
+          <div class="armory-desc"><strong>${st.skillName}:</strong> ${st.skillDesc}</div>
+        </div>
+        <div class="armory-actions">
+          <div style="display:flex;align-items:center;gap:4px;justify-content:center;">
+            <button class="px-btn btn-dec" style="padding:3px 7px;">−</button>
+            <span style="font-size:11px;font-weight:900;color:#ffe81f;min-width:22px;text-align:center;">×${copies}</span>
+            <button class="px-btn green btn-inc" style="padding:3px 7px;">+</button>
+          </div>
+        </div>
+      `;
+      card.querySelector('.btn-dec').addEventListener('click', () => { window.HF_ENGINE.adjustDeckCopy(st.id, -1); renderArmory(); });
+      card.querySelector('.btn-inc').addEventListener('click', () => { window.HF_ENGINE.adjustDeckCopy(st.id, 1); renderArmory(); });
       list.appendChild(card);
     });
   }
@@ -286,7 +324,6 @@ window.HF_UI = (function () {
   function launchStage(stageId) {
     stopResolutionLoop();
     window.HF_ENGINE.startStage(stageId);
-    deckMode = 'units';
     showScreen('battle');
     setTimeout(() => {
       window.HF_RENDERER.resize();
@@ -307,12 +344,10 @@ window.HF_UI = (function () {
       return;
     }
 
-    const hitAir = window.HF_ENGINE.getEntityAt(row, col, 'air');
-    const hitGnd = window.HF_ENGINE.getEntityAt(row, col, 'ground');
-    const tapped = hitAir || hitGnd;
+    const tapped = window.HF_ENGINE.getEntityAt(row, col);
 
-    if (b.selectedCardId && window.HF_ENGINE.canDeployCardAt(b.selectedCardId, row, col).ok) {
-      const res = window.HF_ENGINE.deployCard(b.selectedCardId, row, col);
+    if (b.selectedHandId && b.selectedCardId && window.HF_ENGINE.canDeployCardAt(b.selectedCardId, row, col).ok) {
+      const res = window.HF_ENGINE.deployHandCard(b.selectedHandId, row, col);
       if (res.ok) {
         b.inspectedUid = res.entity.uid;
         refreshBattleUI();
@@ -322,12 +357,13 @@ window.HF_UI = (function () {
 
     if (tapped) {
       b.inspectedUid = tapped.uid;
-      const vTxt = tapped.vSpan >= 5 ? 'ALL' : `±${tapped.vSpan}`;
-      setHint(`${tapped.name} (${tapped.layer.toUpperCase()}) HP ${tapped.hp}/${tapped.maxHp} • ATK ${tapped.atk} • RNG ${tapped.hRange} (${vTxt}) • SPD ${tapped.spd}`);
+      const effDef = window.HF_ENGINE.getEffectiveDef(tapped);
+      const cdTxt = tapped.maxSkillCd > 0 ? (tapped.skillCd <= 0 ? ` • ${tapped.skillName} READY!` : ` • ${tapped.skillName} CD ${tapped.skillCd}T`) : (tapped.skillName ? ` • ${tapped.skillName}` : '');
+      setHint(`${tapped.name} (${tapped.layer.toUpperCase()}) HP ${tapped.hp}/${tapped.maxHp} • ATK ${tapped.atk} • DEF ${effDef} • MV ${tapped.move}${cdTxt}`);
       refreshBattleUI();
     } else if (b.selectedCardId) {
       const check = window.HF_ENGINE.canDeployCardAt(b.selectedCardId, row, col);
-      setHint(check.reason || 'Tap a glowing ground pad to deploy.');
+      setHint(check.reason || 'Tap a glowing pad (Cols 1–3) to deploy.');
       b.inspectedUid = null;
       refreshBattleUI();
     }
@@ -341,21 +377,21 @@ window.HF_UI = (function () {
     $('lbl-units').textContent = `${window.HF_ENGINE.countPlayerUnits()}/${window.HF_ENGINE.MAX_PLAYER_UNITS}`;
     $('btn-speed').textContent = `${b.speedMult}×`;
 
-    const inc = window.HF_ENGINE.getTurnIncome();
-    $('lbl-req').textContent = `REQ ${b.req}/${b.maxReq}`;
-    $('lbl-inc').textContent = `+${inc}/T`;
-    $('bar-req').style.width = `${Math.min(100, Math.round((b.req / b.maxReq) * 100))}%`;
+    $('lbl-energy').textContent = `⚡ ${b.energy}/${b.maxEnergy} EN`;
+    $('lbl-piles').textContent = `DECK ${b.drawPile.length} • DISC ${b.discardPile.length}`;
+    $('bar-energy').style.width = `${Math.min(100, Math.round((b.energy / Math.max(1, b.maxEnergy)) * 100))}%`;
+    $('btn-refresh').disabled = b.energy < 1 || b.phase !== 'player';
 
     const nextBase = window.HF_DATA.BASE_LEVELS[b.baseLv];
-    $('btn-base-up').disabled = !nextBase || b.req < nextBase.cost || b.phase !== 'player';
-    $('lbl-base-cost').textContent = nextBase ? `LV${b.baseLv + 1} ${nextBase.cost}R` : 'MAX';
+    $('btn-base-up').disabled = !nextBase || b.energy < nextBase.cost || b.phase !== 'player';
+    $('lbl-base-cost').textContent = nextBase ? `LV${b.baseLv + 1} ${nextBase.cost}⚡` : 'MAX';
 
     const selUnit = window.HF_DATA.UNITS.find(u => u.id === b.selectedCardId);
     if (selUnit) {
       const rank = b.fieldRanks[selUnit.id] || 1;
-      const pCost = Math.round(selUnit.cost * (rank === 1 ? 1.35 : 2.0));
-      $('btn-promote').disabled = rank >= 3 || b.req < pCost || b.phase !== 'player';
-      $('lbl-promo-cost').textContent = rank >= 3 ? 'MAX' : `MK${rank + 1} ${pCost}R`;
+      const pCost = rank === 1 ? 2 : 3;
+      $('btn-promote').disabled = rank >= 3 || b.energy < pCost || b.phase !== 'player';
+      $('lbl-promo-cost').textContent = rank >= 3 ? 'MAX' : `MK${rank + 1} ${pCost}⚡`;
     } else {
       $('btn-promote').disabled = true;
       $('lbl-promo-cost').textContent = 'UNIT';
@@ -376,9 +412,9 @@ window.HF_UI = (function () {
     if (ins && ins.isLaneBuilding && b.phase === 'player') {
       sellBldBtn.style.display = 'inline-block';
       if (ins.bldLv < 3) {
-        const cost = 115 * ins.bldLv;
+        const cost = ins.bldLv === 1 ? 2 : 3;
         upBldBtn.style.display = 'inline-block';
-        upBldBtn.textContent = `UP L${ins.bldLv + 1} (${cost}R)`;
+        upBldBtn.textContent = `UP L${ins.bldLv + 1} (${cost}⚡)`;
       } else {
         upBldBtn.style.display = 'none';
       }
@@ -388,7 +424,7 @@ window.HF_UI = (function () {
     }
 
     renderLaneRail(b);
-    renderDeck();
+    renderHand();
   }
 
   function renderLaneRail(b) {
@@ -419,62 +455,57 @@ window.HF_UI = (function () {
     }
   }
 
-  function renderDeck() {
+  function renderHand() {
     const b = window.HF_ENGINE.getBattle();
     if (!b) return;
-    $('tab-units').classList.toggle('active', deckMode === 'units');
-    $('tab-builds').classList.toggle('active', deckMode === 'builds');
     const grid = $('deck-grid');
     grid.innerHTML = '';
 
-    const items = deckMode === 'units'
-      ? window.HF_ENGINE.getSave().deck.map(id => window.HF_DATA.getUnitById(id)).filter(Boolean)
-      : window.HF_DATA.STRUCTURES;
+    if (!b.hand.length) {
+      const empty = document.createElement('div');
+      empty.style.cssText = 'color:#9aa7bd;font-size:11px;font-weight:800;padding:18px 12px;width:100%;text-align:center;';
+      empty.textContent = 'HAND EMPTY — TAP REFRESH (1⚡) OR END TURN';
+      grid.appendChild(empty);
+      return;
+    }
 
-    items.forEach(item => {
-      const cd = b.cooldowns[item.id] || 0;
-      const canAfford = b.req >= item.cost;
-      const isReady = canAfford && cd === 0 && b.phase === 'player';
+    b.hand.forEach(hc => {
+      const item = window.HF_DATA.getUnitById(hc.cardId);
+      if (!item) return;
+      const canAfford = b.energy >= item.cost;
+      const isReady = canAfford && b.phase === 'player';
+      const isUnit = window.HF_DATA.UNITS.some(u => u.id === item.id);
       const rank = b.fieldRanks[item.id] || 1;
-      const barPct = Math.min(100, Math.round((b.req / Math.max(1, item.cost)) * 100));
+      const barPct = Math.min(100, Math.round((b.energy / Math.max(1, item.cost)) * 100));
 
       const card = document.createElement('div');
       card.className = 'unit-card'
-        + (b.selectedCardId === item.id ? ' selected' : '')
+        + (b.selectedHandId === hc.handId ? ' selected' : '')
         + (isReady ? ' ready' : '')
         + (!canAfford ? ' cant-afford' : '')
         + (item.layer === 'air' ? ' is-air' : '')
         + (rank > 1 ? ' is-mk' : '');
 
-      const tag = item.layer === 'air' ? 'AIR' : item.vSpan >= 5 ? 'ALL' : item.type === 'lane_building' ? '1/L' : item.vSpan > 0 ? `±${item.vSpan}` : '1L';
-      const starsHtml = deckMode === 'units' ? `<span class="card-stars">${'★'.repeat(rank)}</span>` : '';
+      const tag = item.layer === 'air' ? `AIR·M${item.move}` : item.type === 'lane_building' ? '1/L' : item.type === 'sentry' ? 'SEN' : `M${item.move}·D${item.def}`;
+      const starsHtml = isUnit ? `<span class="card-stars">${'★'.repeat(rank)}</span>` : '';
       card.innerHTML = `
         <span class="card-tag">${tag}</span>
-        <span class="card-cost">${item.cost}R</span>
+        <span class="card-cost">${item.cost}⚡</span>
         <img src="${(window.HF_ASSETS && window.HF_ASSETS[item.sprite]) || ''}" alt="${item.short}" />
         ${starsHtml}
         <div class="card-footer">
           <div class="card-name">${item.short}</div>
           <div class="card-bar"><div class="card-bar-fill" style="width:${barPct}%"></div></div>
         </div>
-        ${cd > 0 ? `<div class="card-cd">${cd}T</div>` : ''}
       `;
       card.addEventListener('click', () => {
         if (b.phase !== 'player') return;
         b.targetingOrbital = false;
-        if (b.selectedCardId === item.id && item.deployZone === 'spawn') {
-          const res = window.HF_ENGINE.deployCard(item.id, b.selectedRow, 0);
-          if (!res.ok) setHint(res.reason);
-          else {
-            b.inspectedUid = res.entity.uid;
-            window.HF_RENDERER.focusCol(0);
-          }
-          refreshBattleUI();
-          return;
-        }
+        b.selectedHandId = hc.handId;
         b.selectedCardId = item.id;
         window.HF_AUDIO.click();
-        setHint(`${item.name}: ${item.desc}`);
+        const stats = window.HF_ENGINE.getUnitStats(item.id, rank);
+        setHint(`${item.name} (${item.cost}⚡): HP ${stats.hp} • ATK ${stats.atk} • DEF ${stats.def} • MV ${item.move} — ${item.skillDesc}`);
         if (item.deployZone === 'spawn') window.HF_RENDERER.focusCol(0);
         refreshBattleUI();
       });

@@ -1,187 +1,231 @@
-/* Helldiver Frontline — Static Game Data Catalog (v0.2.0) */
+/* Helldiver Frontline — Static Game Data Catalog (v0.5.0 — Deck, Compact <=30 Scale, Flat DEF, Skills & CD) */
 window.HF_DATA = (function () {
   const UNITS = [
     {
       id: 'seaf', name: 'SEAF Trooper', short: 'SEAF', sprite: 'ally_seaf',
       category: 'infantry', layer: 'ground', deployZone: 'spawn',
-      cost: 55, cd: 1, hp: 120, atk: 26, move: 1, spd: 3, hRange: 1, vSpan: 0,
-      canHitAir: false, aaBonus: 1, armor: 0,
-      desc: 'Cheap frontline blocker. Fast 1-turn cooldown.',
+      cost: 1, hp: 10, atk: 4, def: 2, move: 2, spd: 3, hRange: 1, vSpan: 0,
+      canHitAir: false, aaBonus: 0,
+      skillName: 'Squad Shield', skillType: 'passive', skillCd: 0,
+      skillDesc: 'Passive: +2 DEF when adjacent to an ally.',
+      desc: '1-EN frontline blocker. +2 DEF beside allies.',
       unlockCost: 0
     },
     {
       id: 'helldiver', name: 'Helldiver AR', short: 'AR DIVER', sprite: 'helldiver',
       category: 'infantry', layer: 'ground', deployZone: 'spawn',
-      cost: 100, cd: 1, hp: 155, atk: 38, move: 1, spd: 3, hRange: 3, vSpan: 1,
-      canHitAir: true, aaBonus: 1.1, armor: 0.08,
-      desc: 'Core rifleman. Cross-fires ±1 lane & hits Air.',
+      cost: 2, hp: 12, atk: 5, def: 1, move: 2, spd: 3, hRange: 3, vSpan: 1,
+      canHitAir: true, aaBonus: 1,
+      skillName: 'Burst Fire', skillType: 'burst', skillCd: 2,
+      skillDesc: 'CD 2T: Fires 2 rapid shots on attack.',
+      desc: '2-EN versatile rifleman. Burst Fire (2T CD), hits Air.',
       unlockCost: 0
     },
     {
       id: 'sniper', name: 'AM Sniper', short: 'SNIPER', sprite: 'unit_sniper',
       category: 'infantry', layer: 'ground', deployZone: 'spawn',
-      cost: 165, cd: 2, hp: 115, atk: 76, move: 1, spd: 3, hRange: 6, vSpan: 5,
-      canHitAir: true, aaBonus: 1.3, armor: 0, vsArmorBonus: 1.4,
-      desc: 'Range 6 across ALL 1–5 lanes! Melts Armor, Buildings & Air.',
-      unlockCost: 0
-    },
-    {
-      id: 'medic', name: 'Combat Medic', short: 'MEDIC', sprite: 'skin_medic',
-      category: 'infantry', layer: 'ground', deployZone: 'spawn',
-      cost: 130, cd: 2, hp: 145, atk: 22, move: 1, spd: 3, hRange: 2, vSpan: 1,
-      canHitAir: false, aaBonus: 1, armor: 0.05, healAmt: 52,
-      desc: 'Heals injured allies within 2 cells (±1 lane) every turn.',
-      unlockCost: 160
-    },
-    {
-      id: 'pyro', name: 'Pyro Diver', short: 'PYRO', sprite: 'skin_pyro',
-      category: 'infantry', layer: 'ground', deployZone: 'spawn',
-      cost: 165, cd: 2, hp: 215, atk: 48, move: 1, spd: 2, hRange: 2, vSpan: 0,
-      canHitAir: false, aaBonus: 1, armor: 0.14, pierceLine: true,
-      desc: 'Flamethrower pierces 2 cells straight ahead. Melts bug swarms.',
-      unlockCost: 200
-    },
-    {
-      id: 'arc', name: 'Arc Trooper', short: 'ARC', sprite: 'skin_arc',
-      category: 'infantry', layer: 'ground', deployZone: 'spawn',
-      cost: 195, cd: 2, hp: 175, atk: 46, move: 1, spd: 2, hRange: 3, vSpan: 1,
-      canHitAir: true, aaBonus: 1.55, armor: 0.1, chainCount: 2, stunChance: 0.5,
-      desc: 'Chains lightning to 2 targets (±1 lane). 1.55× AA & Stun.',
-      unlockCost: 240
-    },
-    {
-      id: 'apc', name: 'M-102 APC', short: 'APC', sprite: 'unit_apc',
-      category: 'vehicle', layer: 'ground', deployZone: 'spawn',
-      cost: 230, cd: 3, hp: 390, atk: 42, move: 2, spd: 4, hRange: 2, vSpan: 1,
-      canHitAir: true, aaBonus: 1.1, armor: 0.25, dropSeafOnDeath: 2,
-      desc: 'Fast armored transport (Move 2). Drops 2 SEAF Troopers on death.',
-      unlockCost: 0
-    },
-    {
-      id: 'mech', name: 'EXO-45 Mech', short: 'EXO MECH', sprite: 'unit_mech',
-      category: 'vehicle', layer: 'ground', deployZone: 'spawn',
-      cost: 320, cd: 4, hp: 580, atk: 90, move: 1, spd: 2, hRange: 4, vSpan: 1,
-      canHitAir: true, aaBonus: 1.25, armor: 0.32, splash: true,
-      desc: 'Heavy armored walker. Minigun + rocket splash (±1 lane).',
+      cost: 2, hp: 8, atk: 9, def: 0, move: 2, spd: 3, hRange: 5, vSpan: 2,
+      canHitAir: true, aaBonus: 2,
+      skillName: 'AP Round', skillType: 'ap', skillCd: 2,
+      skillDesc: 'CD 2T: Ignores all enemy DEF (+2 vs Armor/Air).',
+      desc: '2-EN glass cannon (Range 5, ±2 lanes). Cracks high DEF.',
       unlockCost: 0
     },
     {
       id: 'rover', name: 'Guard Dog', short: 'ROVER', sprite: 'ally_rover',
       category: 'air', layer: 'air', deployZone: 'spawn',
-      cost: 125, cd: 2, hp: 125, atk: 40, move: 2, spd: 5, hRange: 2, vSpan: 1,
-      canHitAir: true, aaBonus: 1.45, armor: 0,
-      desc: 'AIR unit (SPD 5). Flies over ground blockers; intercepts flyers.',
+      cost: 2, hp: 9, atk: 8, def: 0, move: 5, spd: 5, hRange: 2, vSpan: 1,
+      canHitAir: true, aaBonus: 4,
+      skillName: 'Interceptor', skillType: 'passive', skillCd: 0,
+      skillDesc: 'AIR (MV 5): Flies over ground units. +4 ATK vs Air.',
+      desc: '2-EN fast Air raider (MV 5, SPD 5). Flies over ground blockers.',
       unlockCost: 0
+    },
+    {
+      id: 'medic', name: 'Combat Medic', short: 'MEDIC', sprite: 'skin_medic',
+      category: 'infantry', layer: 'ground', deployZone: 'spawn',
+      cost: 2, hp: 11, atk: 3, def: 1, move: 2, spd: 3, hRange: 2, vSpan: 1,
+      canHitAir: false, aaBonus: 0, healAmt: 8,
+      skillName: 'Stim Pack', skillType: 'heal', skillCd: 2,
+      skillDesc: 'CD 2T: Heals an injured ally within 2 cells for +8 HP.',
+      desc: '2-EN field healer. Restores +8 HP (2T CD).',
+      unlockCost: 140
+    },
+    {
+      id: 'pyro', name: 'Pyro Diver', short: 'PYRO', sprite: 'skin_pyro',
+      category: 'infantry', layer: 'ground', deployZone: 'spawn',
+      cost: 2, hp: 16, atk: 6, def: 2, move: 2, spd: 2, hRange: 2, vSpan: 0,
+      canHitAir: false, aaBonus: 0, pierceLine: true,
+      skillName: 'Napalm Jet', skillType: 'burn', skillCd: 2,
+      skillDesc: 'CD 2T: Pierces 2 cells & deals 4 true burn (ignores DEF).',
+      desc: '2-EN armored flamer. Melts swarms & burns through DEF.',
+      unlockCost: 180
+    },
+    {
+      id: 'arc', name: 'Arc Trooper', short: 'ARC', sprite: 'skin_arc',
+      category: 'infantry', layer: 'ground', deployZone: 'spawn',
+      cost: 3, hp: 14, atk: 6, def: 1, move: 2, spd: 2, hRange: 3, vSpan: 1,
+      canHitAir: true, aaBonus: 3, chainCount: 2,
+      skillName: 'Tesla Arc', skillType: 'arc_stun', skillCd: 2,
+      skillDesc: 'CD 2T: Chains lightning to 2 foes & Stuns 1T.',
+      desc: '3-EN crowd-control gunner. Chains & Stuns (2T CD).',
+      unlockCost: 220
+    },
+    {
+      id: 'apc', name: 'M-102 APC', short: 'APC', sprite: 'unit_apc',
+      category: 'vehicle', layer: 'ground', deployZone: 'spawn',
+      cost: 3, hp: 22, atk: 7, def: 4, move: 4, spd: 4, hRange: 2, vSpan: 1,
+      canHitAir: true, aaBonus: 1, dropSeafOnDeath: 2,
+      skillName: 'Rapid Drop', skillType: 'passive', skillCd: 0,
+      skillDesc: 'Passive: MV 4 blitz transport, DEF 4. Drops 2 SEAF on death.',
+      desc: '3-EN fast armored transport (MV 4, DEF 4).',
+      unlockCost: 240
+    },
+    {
+      id: 'mech', name: 'EXO-45 Mech', short: 'EXO MECH', sprite: 'unit_mech',
+      category: 'vehicle', layer: 'ground', deployZone: 'spawn',
+      cost: 4, hp: 30, atk: 11, def: 6, move: 1, spd: 1, hRange: 4, vSpan: 1,
+      canHitAir: true, aaBonus: 2,
+      skillName: 'Rocket Salvo', skillType: 'splash', skillCd: 3,
+      skillDesc: 'Passive DEF 6 + CD 3T: Splash rockets hit ±1 lane for 6 dmg.',
+      desc: '4-EN heavy fortress tank (HP 30, DEF 6, MV 1).',
+      unlockCost: 280
     },
     {
       id: 'gunship', name: 'Eagle Gunship', short: 'GUNSHIP', sprite: 'unit_gunship',
       category: 'air', layer: 'air', deployZone: 'spawn',
-      cost: 290, cd: 4, hp: 340, atk: 86, move: 2, spd: 5, hRange: 3, vSpan: 2,
-      canHitAir: true, aaBonus: 1.3, armor: 0.2, splash: true,
-      desc: 'Heavy AIR strafer (SPD 5, ±2 lanes). Shreds enemy defenses.',
-      unlockCost: 300
+      cost: 4, hp: 18, atk: 13, def: 2, move: 6, spd: 5, hRange: 3, vSpan: 2,
+      canHitAir: true, aaBonus: 3,
+      skillName: 'Strafing Run', skillType: 'splash', skillCd: 3,
+      skillDesc: 'AIR (MV 6): Flies over ground. CD 3T: ±1 lane bomb splash (7 dmg).',
+      desc: '4-EN high-speed Air striker (MV 6, ATK 13).',
+      unlockCost: 320
     }
   ];
 
   const STRUCTURES = [
     {
-      id: 'bld_econ', name: 'Sample Extractor', short: 'EXTRACTOR', sprite: 'bld_econ',
+      id: 'bld_econ', name: 'Comms Relay', short: 'RELAY', sprite: 'bld_econ',
       type: 'lane_building', layer: 'ground', deployZone: 'midfield',
-      cost: 120, cd: 2, hp: 240, atk: 0, move: 0, spd: 1, hRange: 0, vSpan: 0,
-      canHitAir: false, armor: 0.12, reqPerTurn: 60,
-      desc: '1/Lane Building: +60 REQ/turn (+60/lv). Protect it!'
+      cost: 2, hp: 16, atk: 0, def: 2, move: 0, spd: 1, hRange: 0, vSpan: 0,
+      canHitAir: false,
+      skillName: 'Supply Link', skillType: 'passive', skillCd: 0,
+      skillDesc: '1/Lane: +1 Card Draw/T (Lv.2: +1 EN, Lv.3: +1 Draw & +1 EN).',
+      desc: '2-EN Lane Building: Boosts hand draw & Energy per turn.'
     },
     {
       id: 'bld_buff', name: 'Supply Beacon', short: 'BEACON', sprite: 'bld_buff',
       type: 'lane_building', layer: 'ground', deployZone: 'midfield',
-      cost: 140, cd: 2, hp: 260, atk: 0, move: 0, spd: 1, hRange: 0, vSpan: 0,
-      canHitAir: false, armor: 0.14, laneAtkBuff: 0.25, laneHpBuff: 0.15,
-      desc: '1/Lane Building: Allies in this row gain +25% ATK (+25%/lv).'
+      cost: 2, hp: 18, atk: 0, def: 2, move: 0, spd: 1, hRange: 0, vSpan: 0,
+      canHitAir: false, laneAtkFlat: 2,
+      skillName: 'Fire Support', skillType: 'passive', skillCd: 0,
+      skillDesc: '1/Lane: Allies in this row gain +2 ATK (+2/lv).',
+      desc: '2-EN Lane Building: Grants +2 ATK to allies in this lane.'
     },
     {
       id: 'bld_bunker', name: 'Shield Bunker', short: 'BUNKER', sprite: 'bld_bunker',
       type: 'lane_building', layer: 'ground', deployZone: 'midfield',
-      cost: 160, cd: 2, hp: 460, atk: 38, move: 0, spd: 1, hRange: 3, vSpan: 1,
-      canHitAir: true, aaBonus: 1.2, armor: 0.28,
-      desc: '1/Lane Building: Armored blocker + ±1 lane defense turret.'
+      cost: 2, hp: 28, atk: 5, def: 5, move: 0, spd: 1, hRange: 3, vSpan: 1,
+      canHitAir: true, aaBonus: 1,
+      skillName: 'Armor Wall', skillType: 'passive', skillCd: 0,
+      skillDesc: '1/Lane: DEF 5 armored turret. Friendly units walk right through.',
+      desc: '2-EN Lane Building: DEF 5 fortress wall + ±1 lane turret.'
     },
     {
       id: 'sentry_mg', name: 'MG Sentry', short: 'MG SENTRY', sprite: 'ally_sentry',
       type: 'sentry', layer: 'ground', deployZone: 'midfield',
-      cost: 135, cd: 2, hp: 200, atk: 40, move: 0, spd: 1, hRange: 4, vSpan: 1,
-      canHitAir: true, aaBonus: 1.35, armor: 0.1,
-      desc: 'Wall–Midfield Sentry: Range 4 (±1 lane), strong Anti-Air.'
+      cost: 1, hp: 12, atk: 5, def: 1, move: 0, spd: 1, hRange: 4, vSpan: 1,
+      canHitAir: true, aaBonus: 3,
+      skillName: 'Flak Rounds', skillType: 'passive', skillCd: 0,
+      skillDesc: 'Sentry: Range 4 (±1 lane), +3 ATK vs Air.',
+      desc: '1-EN cheap Anti-Air sentry (Range 4, ±1 lane).'
     },
     {
       id: 'sentry_ac', name: 'AC Sentry', short: 'AC SENTRY', sprite: 'sentry_ac',
       type: 'sentry', layer: 'ground', deployZone: 'midfield',
-      cost: 210, cd: 3, hp: 260, atk: 70, move: 0, spd: 1, hRange: 5, vSpan: 2,
-      canHitAir: true, aaBonus: 1.25, armor: 0.2, vsArmorBonus: 1.35,
-      desc: 'Wall–Midfield Sentry: Range 5 (±2 lanes), heavy Anti-Armor.'
+      cost: 3, hp: 16, atk: 9, def: 3, move: 0, spd: 1, hRange: 5, vSpan: 2,
+      canHitAir: true, aaBonus: 2,
+      skillName: 'AP Shell', skillType: 'ap', skillCd: 2,
+      skillDesc: 'CD 2T: Armor-piercing shell ignores enemy DEF.',
+      desc: '3-EN long-range Anti-Armor turret (Range 5, ±2 lanes).'
     },
     {
       id: 'sentry_tesla', name: 'Tesla Tower', short: 'TESLA', sprite: 'sentry_tesla',
       type: 'sentry', layer: 'ground', deployZone: 'midfield',
-      cost: 185, cd: 3, hp: 250, atk: 52, move: 0, spd: 1, hRange: 2, vSpan: 1,
-      canHitAir: true, aaBonus: 1.45, armor: 0.16, chainCount: 2, stunChance: 0.55,
-      desc: 'Wall–Midfield Sentry: Short-range AoE stun arc.'
+      cost: 2, hp: 16, atk: 6, def: 2, move: 0, spd: 1, hRange: 2, vSpan: 1,
+      canHitAir: true, aaBonus: 2, chainCount: 2,
+      skillName: 'Static Arc', skillType: 'arc_stun', skillCd: 2,
+      skillDesc: 'CD 2T: Chains to 2 enemies & Stuns 1T.',
+      desc: '2-EN close-range stun defense tower.'
     }
   ];
 
   const ORBITALS = [
-    { id: '500kg', name: 'Eagle 500KG', short: '500KG', desc: 'Massive 3×3 blast across adjacent lanes.', color: '#ff9e1b' },
-    { id: 'laser', name: 'Orbital Laser', short: 'LASER', desc: 'Sweeps an entire row from LHS to RHS, melting armor.', color: '#ffe81f' },
+    { id: '500kg', name: 'Eagle 500KG', short: '500KG', desc: 'Massive 3×3 blast (ignores half DEF) across adjacent lanes.', color: '#ff9e1b' },
+    { id: 'laser', name: 'Orbital Laser', short: 'LASER', desc: 'Sweeps an entire row, melting all DEF completely.', color: '#ffe81f' },
     { id: 'ems', name: 'EMS Strike', short: 'EMS', desc: 'Freezes all enemies in a 3×3 zone for 2 full turns.', color: '#2de2e6' }
   ];
 
   const ENEMIES = {
     bug_scavenger: {
       id: 'bug_scavenger', name: 'Scavenger', sprite: 'bug_scavenger', layer: 'ground',
-      hp: 85, atk: 20, move: 2, spd: 5, hRange: 1, vSpan: 0, canHitAir: false, armor: 0, bounty: 32
+      hp: 7, atk: 3, def: 0, move: 3, spd: 5, hRange: 1, vSpan: 0, canHitAir: false,
+      skillName: 'Swarm Rush', skillDesc: 'Fast MV 3 swarmer. Blocked by DEF 3+.'
     },
     bug_hunter: {
       id: 'bug_hunter', name: 'Hunter', sprite: 'bug_hunter', layer: 'ground',
-      hp: 130, atk: 34, move: 2, spd: 4, hRange: 1, vSpan: 0, canHitAir: false, armor: 0.05, bounty: 48
+      hp: 10, atk: 7, def: 0, move: 4, spd: 4, hRange: 1, vSpan: 0, canHitAir: false,
+      skillName: 'Pounce', skillDesc: 'High-speed MV 4 glass-cannon raider.'
     },
     enemy_spewer: {
       id: 'enemy_spewer', name: 'Bile Spewer', sprite: 'enemy_spewer', layer: 'ground',
-      hp: 170, atk: 42, move: 1, spd: 2, hRange: 4, vSpan: 1, canHitAir: true, armor: 0.1, bounty: 68
+      hp: 15, atk: 7, def: 1, move: 1, spd: 2, hRange: 4, vSpan: 1, canHitAir: true,
+      skillName: 'Acid Lob', skillType: 'ap', skillCd: 3, skillDesc: 'CD 3T: Corrosive shot ignores DEF.'
     },
     enemy_shrieker: {
       id: 'enemy_shrieker', name: 'Shrieker', sprite: 'enemy_shrieker', layer: 'air',
-      hp: 105, atk: 30, move: 2, spd: 5, hRange: 1, vSpan: 0, canHitAir: true, armor: 0, bounty: 58
+      hp: 8, atk: 6, def: 0, move: 5, spd: 5, hRange: 1, vSpan: 0, canHitAir: true,
+      skillName: 'Dive Bomb', skillDesc: 'AIR (MV 5): Flies straight over ground blockers!'
     },
     bug_heavy: {
       id: 'bug_heavy', name: 'Charger', sprite: 'bug_heavy', layer: 'ground',
-      hp: 340, atk: 54, move: 1, spd: 2, hRange: 1, vSpan: 0, canHitAir: false, armor: 0.28, bounty: 95
+      hp: 26, atk: 9, def: 5, move: 2, spd: 2, hRange: 1, vSpan: 0, canHitAir: false,
+      skillName: 'Carapace', skillDesc: 'DEF 5 tank: attacks <=5 deal 0 damage!'
     },
     bug_titan: {
       id: 'bug_titan', name: 'Bile Titan', sprite: 'bug_titan', layer: 'ground',
-      hp: 860, atk: 90, move: 1, spd: 1, hRange: 3, vSpan: 1, canHitAir: true, armor: 0.28, bounty: 240, isBoss: true
+      hp: 30, atk: 14, def: 4, move: 1, spd: 1, hRange: 3, vSpan: 1, canHitAir: true, isBoss: true,
+      skillName: 'Bile Beam', skillType: 'ap', skillCd: 2, skillDesc: 'BOSS (DEF 4). CD 2T: Acid ignores DEF.'
     },
     bot_trooper: {
       id: 'bot_trooper', name: 'Bot Trooper', sprite: 'bot_trooper', layer: 'ground',
-      hp: 115, atk: 26, move: 1, spd: 3, hRange: 3, vSpan: 1, canHitAir: true, armor: 0.08, bounty: 42
+      hp: 10, atk: 5, def: 1, move: 2, spd: 3, hRange: 3, vSpan: 1, canHitAir: true,
+      skillName: 'Laser Rifle', skillDesc: 'Ranged automaton infantry.'
     },
     bot_mech: {
       id: 'bot_mech', name: 'Bot Mech', sprite: 'bot_mech', layer: 'ground',
-      hp: 285, atk: 50, move: 1, spd: 2, hRange: 4, vSpan: 1, canHitAir: true, armor: 0.22, bounty: 88
+      hp: 22, atk: 8, def: 4, move: 1, spd: 2, hRange: 4, vSpan: 1, canHitAir: true,
+      skillName: 'Heavy Chassis', skillDesc: 'DEF 4 armored walker.'
     },
     bot_heavy: {
       id: 'bot_heavy', name: 'Rocket Devastator', sprite: 'bot_heavy', layer: 'ground',
-      hp: 350, atk: 64, move: 1, spd: 2, hRange: 5, vSpan: 2, canHitAir: true, armor: 0.28, bounty: 115
+      hp: 25, atk: 11, def: 4, move: 1, spd: 2, hRange: 5, vSpan: 2, canHitAir: true,
+      skillName: 'Rocket Pod', skillType: 'splash', skillCd: 3, skillDesc: 'DEF 4, Range 5. CD 3T: Splash rockets.'
     },
     boss_strider: {
       id: 'boss_strider', name: 'Factory Strider', sprite: 'boss_strider', layer: 'ground',
-      hp: 1020, atk: 100, move: 1, spd: 1, hRange: 4, vSpan: 2, canHitAir: true, armor: 0.34, bounty: 280, isBoss: true
+      hp: 30, atk: 15, def: 6, move: 1, spd: 1, hRange: 4, vSpan: 2, canHitAir: true, isBoss: true,
+      skillName: 'Cannon Barrage', skillType: 'splash', skillCd: 2, skillDesc: 'BOSS (DEF 6). CD 2T: Heavy splash.'
     },
     enemy_bug_turret: {
       id: 'enemy_bug_turret', name: 'Spitter Mound', sprite: 'enemy_spewer', layer: 'ground',
-      isStructure: true, hp: 250, atk: 34, move: 0, spd: 1, hRange: 4, vSpan: 1, canHitAir: true, armor: 0.15, bounty: 80
+      isStructure: true, hp: 18, atk: 6, def: 2, move: 0, spd: 1, hRange: 4, vSpan: 1, canHitAir: true,
+      skillName: 'Hive Turret', skillDesc: 'Static bug defense (DEF 2).'
     },
     enemy_bot_bunker: {
       id: 'enemy_bot_bunker', name: 'Laser Bunker', sprite: 'base_bot_fab', layer: 'ground',
-      isStructure: true, hp: 320, atk: 42, move: 0, spd: 1, hRange: 4, vSpan: 1, canHitAir: true, armor: 0.24, bounty: 100
+      isStructure: true, hp: 22, atk: 7, def: 4, move: 0, spd: 1, hRange: 4, vSpan: 1, canHitAir: true,
+      skillName: 'Fortified', skillDesc: 'Static bot bunker (DEF 4).'
     }
   };
 
@@ -189,75 +233,82 @@ window.HF_DATA = (function () {
     {
       id: 1, name: 'Crimsica Outskirts', planet: 'CRIMSICA', bg: 'bg_crimsica',
       faction: 'terminids', enemyBaseSprite: 'base_bug_hive',
-      rows: 1, cols: 10, enemyBaseHp: 820, startReq: 260,
-      rewardReq: 280, rewardSamples: 14,
+      rows: 1, cols: 10, enemyBaseHp: 45,
+      rewardReq: 220, rewardSamples: 14,
       pool: ['bug_scavenger', 'bug_hunter', 'enemy_spewer'],
       defenses: ['enemy_bug_turret'],
-      boss: 'bug_heavy', spawnRate: 1.0, scale: 0.95,
-      desc: '1-Row Op. Learn turn speed, Supply Pods, Base Upgrades & Bile Spewers.'
+      boss: 'bug_heavy', spawnRate: 1.2, surgeTurns: [4, 8], scale: 1.0,
+      desc: '1-Row Op. Master your Deck, 3-Cell Deploy, Flat DEF & Wave Surges.'
     },
     {
       id: 2, name: 'Malevelon Creek', planet: 'MALEVELON', bg: 'bg_malevelon',
       faction: 'automatons', enemyBaseSprite: 'base_bot_fab',
-      rows: 2, cols: 10, enemyBaseHp: 1280, startReq: 300,
-      rewardReq: 380, rewardSamples: 20,
+      rows: 2, cols: 10, enemyBaseHp: 65,
+      rewardReq: 320, rewardSamples: 20,
       pool: ['bot_trooper', 'bot_mech', 'bot_heavy'],
       defenses: ['enemy_bot_bunker'],
-      boss: 'bot_heavy', spawnRate: 1.35, scale: 1.1,
-      desc: '2-Row Automaton Line. Cross-lane firefights & enemy Laser Bunkers.'
+      boss: 'bot_heavy', spawnRate: 1.5, surgeTurns: [4, 8], scale: 1.05,
+      desc: '2-Row Automaton Line. Bring AP Sniper to crack DEF 4 Bot Mechs.'
     },
     {
       id: 3, name: 'Hellmire Front', planet: 'HELLMIRE', bg: 'bg_hellmire',
       faction: 'terminids', enemyBaseSprite: 'base_bug_hive',
-      rows: 3, cols: 12, enemyBaseHp: 1850, startReq: 340,
-      rewardReq: 520, rewardSamples: 28,
+      rows: 3, cols: 12, enemyBaseHp: 85,
+      rewardReq: 460, rewardSamples: 28,
       pool: ['bug_scavenger', 'bug_hunter', 'enemy_spewer', 'enemy_shrieker', 'bug_heavy'],
       defenses: ['enemy_bug_turret'],
-      boss: 'bug_titan', spawnRate: 1.75, scale: 1.22,
-      desc: '3-Row Swarm Siege. Air Shriekers & long-range Spewers — bring AA & Snipers!'
+      boss: 'bug_titan', spawnRate: 2.0, surgeTurns: [4, 8, 12], scale: 1.12,
+      desc: '3-Row Swarm Siege. Air Shriekers fly OVER ground lines — bring AA!'
     },
     {
       id: 4, name: 'Vernen Wells', planet: 'VERNEN WELLS', bg: 'bg_vernen',
       faction: 'automatons', enemyBaseSprite: 'base_bot_fab',
-      rows: 4, cols: 12, enemyBaseHp: 2450, startReq: 390,
-      rewardReq: 680, rewardSamples: 40,
+      rows: 4, cols: 12, enemyBaseHp: 105,
+      rewardReq: 620, rewardSamples: 40,
       pool: ['bot_trooper', 'bot_mech', 'bot_heavy', 'enemy_shrieker'],
       defenses: ['enemy_bot_bunker'],
-      boss: 'boss_strider', spawnRate: 2.1, scale: 1.34,
-      desc: '4-Row Armored Corridor. Rocket Devastators & Factory Strider.'
+      boss: 'boss_strider', spawnRate: 2.4, surgeTurns: [4, 8, 12], scale: 1.2,
+      desc: '4-Row Armored Corridor. Heavy DEF 4–6 bots & Factory Strider.'
     },
     {
       id: 5, name: 'Super Earth Defense', planet: 'SUPER EARTH', bg: 'bg_superearth',
       faction: 'combined', enemyBaseSprite: 'base_bot_fab',
-      rows: 5, cols: 14, enemyBaseHp: 3300, startReq: 450,
-      rewardReq: 980, rewardSamples: 60,
+      rows: 5, cols: 14, enemyBaseHp: 125,
+      rewardReq: 900, rewardSamples: 60,
       pool: ['bug_hunter', 'enemy_spewer', 'enemy_shrieker', 'bug_heavy', 'bot_trooper', 'bot_mech', 'bot_heavy'],
       defenses: ['enemy_bug_turret', 'enemy_bot_bunker'],
-      boss: 'boss_strider', spawnRate: 2.45, scale: 1.48,
-      desc: '5-Row Full Galactic Frontline (14 cells wide). Maximum tactical chaos!'
+      boss: 'boss_strider', spawnRate: 2.8, surgeTurns: [4, 8, 12], scale: 1.3,
+      desc: '5-Row Galactic Frontline (14 cells). Full combined-arms siege!'
     }
   ];
 
+  // Energy scales 3 -> 4 -> 5 per turn via in-battle Base Upgrades
   const BASE_LEVELS = [
-    { lv: 1, name: 'Drop Outpost', reqPerTurn: 105, maxReq: 700, hpBonus: 0, turretAtk: 0, turretRange: 0, cost: 0 },
-    { lv: 2, name: 'MG Bunker', reqPerTurn: 145, maxReq: 950, hpBonus: 260, turretAtk: 38, turretRange: 3, cost: 150 },
-    { lv: 3, name: 'Reinforced Wall', reqPerTurn: 190, maxReq: 1250, hpBonus: 580, turretAtk: 54, turretRange: 4, cost: 230 },
-    { lv: 4, name: 'AC Bastion', reqPerTurn: 245, maxReq: 1650, hpBonus: 960, turretAtk: 74, turretRange: 4, cost: 330 },
-    { lv: 5, name: 'Shield Citadel', reqPerTurn: 310, maxReq: 2100, hpBonus: 1450, turretAtk: 96, turretRange: 5, cost: 450 },
-    { lv: 6, name: 'Orbital Fortress', reqPerTurn: 400, maxReq: 2700, hpBonus: 2050, turretAtk: 125, turretRange: 5, cost: 600 }
+    { lv: 1, name: 'Drop Outpost', energyPerTurn: 3, hpBonus: 0, turretAtk: 0, turretRange: 0, cost: 0 },
+    { lv: 2, name: 'MG Bunker', energyPerTurn: 4, hpBonus: 20, turretAtk: 5, turretRange: 3, cost: 3 },
+    { lv: 3, name: 'Orbital Fortress', energyPerTurn: 5, hpBonus: 45, turretAtk: 8, turretRange: 4, cost: 4 }
   ];
 
   const DEFAULT_SAVE = {
-    reqSlips: 320,
-    samples: 18,
+    reqSlips: 260,
+    samples: 16,
     maxStageUnlocked: 1,
     stageStars: {},
-    unlockedUnits: ['seaf', 'helldiver', 'sniper', 'apc', 'mech', 'rover'],
+    unlockedUnits: ['seaf', 'helldiver', 'sniper', 'rover'],
     unitLevels: {
-      seaf: 1, helldiver: 1, sniper: 1, medic: 1, pyro: 1,
-      arc: 1, apc: 1, mech: 1, rover: 1, gunship: 1
+      seaf: 1, helldiver: 1, sniper: 1, rover: 1,
+      medic: 1, pyro: 1, arc: 1, apc: 1, mech: 1, gunship: 1
     },
-    deck: ['seaf', 'helldiver', 'sniper', 'apc', 'mech', 'rover'],
+    // Customizable battle deck (cardId -> copy count, 0–3 per card, 8–16 total cards)
+    deckCopies: {
+      seaf: 2,
+      helldiver: 2,
+      sniper: 2,
+      rover: 2,
+      bld_bunker: 1,
+      bld_econ: 1,
+      sentry_mg: 1
+    },
     orbitalType: '500kg',
     baseTechLv: 1,
     orbitalTechLv: 1,

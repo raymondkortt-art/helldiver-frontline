@@ -385,7 +385,7 @@ window.HF_RENDERER = (function () {
       if (podImg) ctx.drawImage(podImg, pos.x - sz * 0.5, pos.y - sz * 0.5 + bobY, sz, sz);
       ctx.font = `900 9.5px ${UI_FONT}`;
       ctx.textAlign = 'center';
-      drawOutlinedText(ctx, '+160R', pos.x, pos.y - sz * 0.5 + bobY, '#38e54d', '#000', 2.8);
+      drawOutlinedText(ctx, '+2 EN', pos.x, pos.y - sz * 0.5 + bobY, '#38e54d', '#000', 2.8);
     });
 
     // 6. Inspected Unit Cross-Lane Attack Range Overlay
@@ -528,16 +528,23 @@ window.HF_RENDERER = (function () {
         ctx.fillRect(bx, by, fillW, 1.5);
       }
 
-      // Crisp outlined tags (AIR / Building Lv / Stun)
+      // Crisp outlined tags (AIR / Building Lv / DEF Shield / Skill Ready / Stun)
       ctx.font = `900 8.5px ${UI_FONT}`;
       ctx.textAlign = 'left';
       if (isAir) {
         drawOutlinedText(ctx, 'AIR', bx, by - 2.5, '#2de2e6', '#000', 2.4);
       } else if (ent.isLaneBuilding && ent.bldLv > 0) {
         drawOutlinedText(ctx, `LV.${ent.bldLv}`, bx, by - 2.5, '#ffe81f', '#000', 2.4);
+      } else if (ent.maxSkillCd > 0 && ent.skillCd <= 0) {
+        drawOutlinedText(ctx, '★', bx, by - 2, '#ffe81f', '#000', 2.4);
       }
+      const effDef = window.HF_ENGINE.getEffectiveDef ? window.HF_ENGINE.getEffectiveDef(ent) : (ent.def || 0);
       if (ent.stunTurns > 0) {
-        drawOutlinedText(ctx, '⚡', bx + bw - 9, by - 1.5, '#60efff', '#000', 2.4);
+        ctx.textAlign = 'right';
+        drawOutlinedText(ctx, '⚡', bx + bw, by - 1.5, '#60efff', '#000', 2.4);
+      } else if (effDef >= 2) {
+        ctx.textAlign = 'right';
+        drawOutlinedText(ctx, `D${effDef}`, bx + bw, by - 2.5, '#93c5fd', '#000', 2.4);
       }
     });
 
@@ -761,6 +768,23 @@ window.HF_RENDERER = (function () {
       drawOutlinedText(ctx, `★ ${b.ubCutIn.name} ★`, viewW * 0.5, bandY + 6, '#ffe81f', '#000', 4.5);
       ctx.restore();
       b.ubCutIn.timer = Math.max(0, b.ubCutIn.timer - 0.028);
+    }
+
+    if (b.waveBanner && b.waveBanner.timer > 0) {
+      const wt = b.waveBanner.timer;
+      const wy = viewH * 0.30;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, wt * 2.4);
+      ctx.fillStyle = 'rgba(180,22,22,0.92)';
+      ctx.fillRect(0, wy - 18, viewW, 36);
+      ctx.fillStyle = '#ffe81f';
+      ctx.fillRect(0, wy - 18, viewW, 2.5);
+      ctx.fillRect(0, wy + 15.5, viewW, 2.5);
+      ctx.font = `900 14px ${UI_FONT}`;
+      ctx.textAlign = 'center';
+      drawOutlinedText(ctx, b.waveBanner.text, viewW * 0.5, wy + 5, '#ffe81f', '#000', 3.6);
+      ctx.restore();
+      b.waveBanner.timer = Math.max(0, b.waveBanner.timer - 0.018);
     }
 
     // Status Banner (Cleanly below floating HUD)
