@@ -1,9 +1,9 @@
-/* Helldiver Frontline — AAA Illustrated PvZ Battlefield, Alive Chibi Motion & Priconne UB Cut-In Renderer (v0.3.0) */
+/* Helldiver Frontline — AAA Illustrated PvZ Battlefield, Alive Chibi Motion & Priconne UB Cut-In Renderer (v0.3.1) */
 window.HF_RENDERER = (function () {
   const BASE_W = 92;
   const CELL_W = 68;
   const SKY_RATIO = 0.27;
-  const MAX_ROW_H = 84;
+  const MAX_ROW_H = 68;
   const UI_FONT = '"Segoe UI", "PingFang TC", system-ui, sans-serif';
 
   // Ambient planetary weather & subtle lane tinting over hand-drawn bg_*.webp ground
@@ -435,7 +435,8 @@ window.HF_RENDERER = (function () {
     // =========================================================================
     const sortedEnts = b.entities.filter(e => e.hp > 0).slice().sort((a, z) => {
       if (a.layer !== z.layer) return a.layer === 'ground' ? -1 : 1;
-      return a.row - z.row;
+      if (a.row !== z.row) return a.row - z.row;
+      return (a.isStructure ? 0 : 1) - (z.isStructure ? 0 : 1);
     });
 
     const idleBob = Math.sin(now * 0.005);
@@ -458,8 +459,10 @@ window.HF_RENDERER = (function () {
       const maxSprite = Math.min(CELL_W * 0.96, Math.max(42, rowH * (ent.isBoss ? 1.22 : 0.94)));
       const hopY = moving ? -Math.abs(Math.sin(Math.min(1, Math.abs(dCol)) * Math.PI)) * 11 : 0;
       const liftY = (isAir ? -Math.min(19, rowH * 0.3) + idleBob * 3.8 : hopY) - ent.dropAnim * 85;
+      const sharedCell = !isAir && b.entities.some(o => o.hp > 0 && o.uid !== ent.uid && o.layer === 'ground' && o.row === ent.row && o.col === ent.col);
+      const stackY = sharedCell ? (ent.isStructure ? -7 : 7) : 0;
       const drawX = pos.x + (ent.recoil || 0);
-      const footY = pos.y + rowH * 0.3;
+      const footY = pos.y + stackY + rowH * 0.3;
 
       // Ground contact shadow
       ctx.fillStyle = isAir ? 'rgba(0,0,0,0.32)' : 'rgba(0,0,0,0.52)';
@@ -492,7 +495,7 @@ window.HF_RENDERER = (function () {
         : ((ent.recoil || 0) * -0.012);
 
       const sp = getImg(ent.sprite);
-      const drawY = pos.y + liftY - maxSprite * 0.48;
+      const drawY = pos.y + stackY + liftY - maxSprite * 0.48;
       if (sp) {
         const aspect = sp.width / sp.height;
         let dw = maxSprite, dh = maxSprite;

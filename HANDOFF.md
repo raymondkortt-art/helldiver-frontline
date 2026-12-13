@@ -2,6 +2,14 @@
 
 ## Latest Entries (Keep Latest 5)
 
+### v0.3.1 — 2026-12-13
+- **Status:** Network-First PWA Cache Fix + Tight 68px 1-Lane Height + Non-Blocking Friendly Structures (pushed to GitHub Pages).
+- **Implemented:**
+  - **Network-First `sw.js` + `?v=0.3.1` Cache Busting (`index.html`, `sw.js`):** Fixed stale iOS Safari cache serving old builds; mobile browsers now always pull the newest version when online.
+  - **Compact 68px Square 1-Lane Height (`js/renderer.js`):** Lowered `MAX_ROW_H` to `68px` (matching `CELL_W = 68px`) so 1-lane stages are crisp one-unit height with full illustrated sky/ground framing.
+  - **Friendly Buildings/Sentries Don't Block Friendly Units (`js/engine.js`, `js/renderer.js`):** Allies walk freely through/onto friendly Extractors, Beacons, Bunkers, and Sentries (with subtle vertical depth offset when sharing a cell), while enemies still collide with and attack structures.
+- **Verified:** `node --check` passed; unit test confirmed ally moves through friendly Bunker while enemy is blocked by it.
+
 ### v0.3.0 — 2026-12-13
 - **Status:** AAA 公主連結 Art & Polish Overhaul (Illustrated Battlefield Ground + 2 New Dedicated Sprites + Alive Chibi Animation + Weather + UB Cut-In, pushed to GitHub Pages).
 - **Implemented:**

@@ -193,7 +193,13 @@ window.HF_ENGINE = (function () {
       return { ok: false, reason: 'Max 1 Lane Building per row' };
     }
 
-    if (getEntityAt(row, col, def.layer)) {
+    const isStruct = def.type === 'lane_building' || def.type === 'sentry';
+    const occ = battle.entities.find(e => {
+      if (e.hp <= 0 || e.row !== row || e.col !== col || e.layer !== def.layer) return false;
+      if (isStruct) return e.isStructure || e.team === 'enemy';
+      return !e.isStructure || e.team === 'enemy';
+    });
+    if (occ) {
       return { ok: false, reason: `${def.layer.toUpperCase()} cell occupied` };
     }
     return { ok: true };
@@ -788,7 +794,13 @@ window.HF_ENGINE = (function () {
     for (let s = 0; s < ent.move; s++) {
       const nextCol = ent.col + dir;
       if (nextCol < 0 || nextCol >= battle.cols) break;
-      if (getEntityAt(ent.row, nextCol, ent.layer)) break;
+      const blocker = battle.entities.find(o => {
+        if (o.hp <= 0 || o.row !== ent.row || o.col !== nextCol || o.layer !== ent.layer) return false;
+        // Friendly buildings & sentries NEVER block friendly units from moving through or sharing a cell
+        if (ent.team === 'player' && o.team === 'player' && o.isStructure) return false;
+        return true;
+      });
+      if (blocker) break;
       ent.col = nextCol;
       moved = true;
       checkSupplyPickup(ent);
