@@ -607,3 +607,51 @@ body.in-battle #top-bar { display: none; }
 .modal-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
 .help-list { margin: 0; padding-left: 16px; font-size: 10.5px; line-height: 1.48; color: var(--text-main); display: flex; flex-direction: column; gap: 6px; }
 .help-list strong { color: var(--se-yellow); }
+
+/* v0.5.3 Friendly Deploy Overhaul — Emerald Building Cards & Drag Ghost */
+.unit-card { touch-action: pan-x; user-select: none; -webkit-user-select: none; }
+.unit-card.is-bld {
+  background: linear-gradient(180deg, #1d4a35 0%, #122e22 58%, #0c1f17 100%);
+  border-color: rgba(56, 229, 77, 0.72);
+}
+.unit-card.is-bld.ready {
+  border-color: #38e54d;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 0 10px rgba(56,229,77,0.45), 0 3px 0 #0a0d12;
+  animation: none;
+}
+.unit-card.is-bld.selected {
+  border-color: #69f57b;
+  background: linear-gradient(180deg, #276347 0%, #173d2c 60%, #10291e 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 0 16px rgba(56,229,77,0.78), 0 5px 0 #0a0d12;
+}
+.unit-card.is-bld .card-tag {
+  background: rgba(12, 46, 25, 0.94);
+  color: #69f57b;
+  border-color: rgba(56, 229, 77, 0.75);
+}
+.unit-card.is-air.ready {
+  border-color: rgba(45, 226, 230, 0.85);
+}
+.unit-card.dragging-src {
+  opacity: 0.32;
+  transform: scale(0.94);
+}
+.drag-ghost {
+  position: fixed;
+  left: 0; top: 0;
+  width: 68px; height: 68px;
+  pointer-events: none;
+  z-index: 9999;
+  transform: translate(-50%, -85%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: rgba(16, 22, 32, 0.88);
+  border: 2px solid #ffe81f;
+  border-radius: 12px;
+  box-shadow: 0 8px 22px rgba(0,0,0,0.65), 0 0 14px rgba(255,232,31,0.55);
+}
+.drag-ghost.is-bld { border-color: #38e54d; box-shadow: 0 8px 22px rgba(0,0,0,0.65), 0 0 14px rgba(56,229,77,0.55); }
+.drag-ghost.is-air { border-color: #2de2e6; box-shadow: 0 8px 22px rgba(0,0,0,0.65), 0 0 14px rgba(45,226,230,0.55); }
+.drag-ghost.invalid { border-color: #ff3b3b; box-shadow: 0 8px 22px rgba(0,0,0,0.65), 0 0 14px rgba(255,59,59,0.65); }
+.drag-ghost img { width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.8)); }
+.drag-ghost span { font-size: 9px; font-weight: 900; color: #ffe81f; line-height: 1; margin-top: 1px; }
+.drag-ghost.hidden { display: none !important; }

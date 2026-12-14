@@ -139,8 +139,8 @@ window.HF_ENGINE = (function () {
       drawn++;
     }
     if (!battle.hand.some(h => h.handId === battle.selectedHandId)) {
-      battle.selectedHandId = battle.hand.length ? battle.hand[0].handId : null;
-      battle.selectedCardId = battle.hand.length ? battle.hand[0].cardId : null;
+      battle.selectedHandId = null;
+      battle.selectedCardId = null;
     }
     return drawn;
   }
@@ -357,11 +357,38 @@ window.HF_ENGINE = (function () {
     battle.hand.splice(idx, 1);
     battle.discardPile.push(cardId);
     const res = spawnPlayerCard(cardId, row, col);
-    if (!battle.hand.some(h => h.handId === battle.selectedHandId)) {
-      battle.selectedHandId = battle.hand.length ? battle.hand[0].handId : null;
-      battle.selectedCardId = battle.hand.length ? battle.hand[0].cardId : null;
-    }
+    battle.selectedHandId = null;
+    battle.selectedCardId = null;
     return res;
+  }
+
+
+  function quickDeployHandCard(handId) {
+    if (!battle || battle.phase !== 'player') return { ok: false, reason: 'Not your turn' };
+    const hc = battle.hand.find(h => h.handId === handId);
+    if (!hc) return { ok: false, reason: 'Card not in hand' };
+    const def = window.HF_DATA.getUnitById(hc.cardId);
+    if (!def) return { ok: false, reason: 'Invalid card' };
+    if (battle.energy < def.cost) return { ok: false, reason: `Need ${def.cost} EN` };
+
+    // Preferred row order: active selectedRow first, then other rows
+    const rowOrder = [battle.selectedRow];
+    for (let r = 0; r < battle.rows; r++) {
+      if (r !== battle.selectedRow) rowOrder.push(r);
+    }
+    // Preferred col order: units push forward (2->1->0); buildings/sentries prefer midfield-safe (1->2->0->...)
+    const colOrder = def.deployZone === 'spawn'
+      ? [2, 1, 0]
+      : Array.from({ length: Math.max(1, battle.midCol) }, (_, i) => i).sort((a, b) => Math.abs(a - 1) - Math.abs(b - 1));
+
+    for (const r of rowOrder) {
+      for (const c of colOrder) {
+        if (canDeployCardAt(hc.cardId, r, c).ok) {
+          return deployHandCard(handId, r, c);
+        }
+      }
+    }
+    return { ok: false, reason: 'No open deploy tile available' };
   }
 
   function deployCard(cardId, row, col) {
@@ -1013,6 +1040,8 @@ window.HF_ENGINE = (function () {
 
     const orbGain = 16 + (battle.baseLv >= 3 ? 4 : 0) + (save.orbitalTechLv - 1) * 2;
     battle.orbitalCharge = Math.min(100, battle.orbitalCharge + orbGain);
+    battle.selectedHandId = null;
+    battle.selectedCardId = null;
     battle.phase = 'player';
     addLog(`Turn ${battle.turn} — +${battle.maxEnergy} EN (${battle.energy}/${MAX_STORED_ENERGY} stored), drew ${drawn} card${drawn === 1 ? '' : 's'}.`);
     return false;
@@ -1269,6 +1298,7 @@ window.HF_ENGINE = (function () {
     hasLaneBuilding,
     canDeployCardAt,
     deployHandCard,
+    quickDeployHandCard,
     deployCard,
     refreshHand,
     upgradeLaneBuilding,

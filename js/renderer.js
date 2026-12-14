@@ -30,6 +30,7 @@ window.HF_RENDERER = (function () {
   let viewW = 420, viewH = 360;
   let isDragging = false, dragStartX = 0, dragStartCam = 0, dragDist = 0;
   let onCellTapCb = null;
+  let dragPreview = null;
 
   function preloadAssets() {
     const map = window.HF_ASSETS || {};
@@ -178,19 +179,31 @@ window.HF_RENDERER = (function () {
     }
   }
 
-  function handleCanvasTap(e) {
+  function screenToCell(clientX, clientY) {
     const b = window.HF_ENGINE.getBattle();
-    if (!b || !onCellTapCb) return;
+    if (!b || !mainCanvas) return null;
     const rect = mainCanvas.getBoundingClientRect();
-    const x = e.clientX - rect.left + camX;
-    const y = e.clientY - rect.top;
+    if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return null;
+    const x = clientX - rect.left + camX;
+    const y = clientY - rect.top;
     const { gridTop, gridH, rowH } = getGridMetrics(b);
-    if (y < gridTop || y > gridTop + gridH) return;
+    if (y < gridTop || y > gridTop + gridH) return null;
     const row = Math.floor((y - gridTop) / rowH);
     const col = Math.floor((x - BASE_W) / CELL_W);
     if (row >= 0 && row < b.rows && col >= 0 && col < b.cols) {
-      onCellTapCb(row, col);
+      return { row, col };
     }
+    return null;
+  }
+
+  function setDragPreview(p) {
+    dragPreview = p || null;
+  }
+
+  function handleCanvasTap(e) {
+    if (!onCellTapCb) return;
+    const cell = screenToCell(e.clientX, e.clientY);
+    if (cell) onCellTapCb(cell.row, cell.col);
   }
 
   function roundRectPath(ctx, x, y, w, h, r) {
@@ -289,7 +302,8 @@ window.HF_RENDERER = (function () {
     // =========================================================================
     // 2. PvZ 2 BEVELED AERIAL CHECKERBOARD TILES (Embedded into Aerial Terrain)
     // =========================================================================
-    const selDef = b.selectedCardId ? window.HF_DATA.getUnitById(b.selectedCardId) : null;
+    const activeCardId = (dragPreview && dragPreview.cardId) || b.selectedCardId;
+    const selDef = activeCardId ? window.HF_DATA.getUnitById(activeCardId) : null;
     const pulse = 0.55 + 0.35 * Math.sin(now * 0.006);
 
     for (let r = 0; r < b.rows; r++) {
@@ -306,17 +320,32 @@ window.HF_RENDERER = (function () {
         ctx.lineWidth = 1;
         ctx.stroke();
 
-        // Soft glowing ground-painted deploy pad
+        // Bold glowing + Deploy Pad (Gold=Unit, Cyan=Air, Emerald=Building/Sentry)
         if (b.phase === 'player' && !b.targetingOrbital && selDef) {
           if (window.HF_ENGINE.canDeployCardAt(selDef.id, r, c).ok) {
             const isAir = selDef.layer === 'air';
-            const padX = cx + 6, padY = ry + 6, padW = CELL_W - 12, padH = rowH - 12;
+            const isBld = selDef.type === 'lane_building' || selDef.type === 'sentry';
+            const padX = cx + 5, padY = ry + 5, padW = CELL_W - 10, padH = rowH - 10;
             roundRectPath(ctx, padX, padY, padW, padH, 10);
-            ctx.fillStyle = isAir ? `rgba(45,226,230,${0.15 + pulse * 0.12})` : `rgba(255,232,31,${0.15 + pulse * 0.12})`;
+            ctx.fillStyle = isBld
+              ? `rgba(56,229,77,${0.18 + pulse * 0.14})`
+              : isAir
+                ? `rgba(45,226,230,${0.18 + pulse * 0.14})`
+                : `rgba(255,232,31,${0.18 + pulse * 0.14})`;
             ctx.fill();
-            ctx.strokeStyle = isAir ? `rgba(45,226,230,${0.72 + pulse * 0.25})` : `rgba(255,232,31,${0.72 + pulse * 0.25})`;
-            ctx.lineWidth = 1.8;
+            ctx.strokeStyle = isBld
+              ? `rgba(56,229,77,${0.82 + pulse * 0.18})`
+              : isAir
+                ? `rgba(45,226,230,${0.82 + pulse * 0.18})`
+                : `rgba(255,232,31,${0.82 + pulse * 0.18})`;
+            ctx.lineWidth = 2.2;
             ctx.stroke();
+
+            // Bold '+' deploy marker
+            ctx.font = `900 18px ${UI_FONT}`;
+            ctx.textAlign = 'center';
+            const plusColor = isBld ? '#69f57b' : isAir ? '#60efff' : '#ffe81f';
+            drawOutlinedText(ctx, '+', cx + CELL_W * 0.5, ry + rowH * 0.5 + 6, plusColor, 'rgba(0,0,0,0.85)', 3.2);
           }
         }
       }
@@ -400,6 +429,54 @@ window.HF_RENDERER = (function () {
           ctx.fillStyle = ins.team === 'player' ? 'rgba(45,226,230,0.24)' : 'rgba(255,59,59,0.26)';
           ctx.fill();
         });
+      }
+    }
+
+    // 6b. Drag-and-Drop Live Ghost Sprite & Attack-Range Preview
+    if (dragPreview && b.phase === 'player') {
+      const dDef = window.HF_DATA.getUnitById(dragPreview.cardId);
+      if (dDef) {
+        if (dragPreview.ok && dDef.hRange > 0) {
+          const rCells = window.HF_ENGINE.getAttackRangeCells(dDef, dragPreview.row, dragPreview.col, 'player');
+          rCells.forEach(rc => {
+            const rx = BASE_W + rc.c * CELL_W + 4;
+            const ry = gridTop + rc.r * rowH + 4;
+            roundRectPath(ctx, rx, ry, CELL_W - 8, rowH - 8, 8);
+            ctx.fillStyle = 'rgba(45,226,230,0.22)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(45,226,230,0.55)';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+          });
+        }
+        const gx = BASE_W + dragPreview.col * CELL_W;
+        const gy = gridTop + dragPreview.row * rowH;
+        const isBld = dDef.type === 'lane_building' || dDef.type === 'sentry';
+        const isAir = dDef.layer === 'air';
+        roundRectPath(ctx, gx + 3, gy + 3, CELL_W - 6, rowH - 6, 10);
+        ctx.fillStyle = dragPreview.ok
+          ? (isBld ? 'rgba(56,229,77,0.30)' : isAir ? 'rgba(45,226,230,0.30)' : 'rgba(255,232,31,0.30)')
+          : 'rgba(255,59,59,0.36)';
+        ctx.fill();
+        ctx.strokeStyle = dragPreview.ok
+          ? (isBld ? '#69f57b' : isAir ? '#2de2e6' : '#ffe81f')
+          : '#ff3b3b';
+        ctx.lineWidth = 2.8;
+        ctx.stroke();
+
+        const gSp = getImg(dDef.sprite);
+        if (gSp) {
+          const gSz = Math.min(CELL_W * 0.88, rowH * 0.88);
+          ctx.save();
+          ctx.globalAlpha = dragPreview.ok ? 0.86 : 0.45;
+          ctx.drawImage(gSp, gx + (CELL_W - gSz) * 0.5, gy + (rowH - gSz) * 0.5 - (isAir ? 8 : 0), gSz, gSz);
+          ctx.restore();
+        }
+        if (!dragPreview.ok) {
+          ctx.font = `900 22px ${UI_FONT}`;
+          ctx.textAlign = 'center';
+          drawOutlinedText(ctx, '✕', gx + CELL_W * 0.5, gy + rowH * 0.5 + 8, '#ff5252', '#000', 4);
+        }
       }
     }
 
@@ -903,5 +980,5 @@ window.HF_RENDERER = (function () {
     radarCtx.strokeRect(vx + 1, 1, Math.max(14, vw - 2), rh - 2);
   }
 
-  return { init, resize, resetCamera, focusCol, focusFrontline, getLaneBounds, render };
+  return { init, resize, resetCamera, focusCol, focusFrontline, getLaneBounds, screenToCell, setDragPreview, render };
 })();

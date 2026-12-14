@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <link rel="manifest" href="manifest.json" />
   <title>HELLDIVER FRONTLINE — Tactical Deck Base War</title>
-  <link rel="stylesheet" href="css/style.css?v=0.5.2" />
+  <link rel="stylesheet" href="css/style.css?v=0.5.3" />
 </head>
 <body>
   <div id="app-shell">
@@ -18,7 +18,7 @@
         <div class="brand-badge">SE</div>
         <div>
           <div class="brand-title">HELLDIVER FRONTLINE</div>
-          <div class="brand-sub">TACTICAL DECK BASE WAR • v0.5.2</div>
+          <div class="brand-sub">TACTICAL DECK BASE WAR • v0.5.3</div>
         </div>
       </div>
       <div class="top-actions">
@@ -100,6 +100,7 @@
           <span id="lbl-hint">Tap a glowing pad (Cols 1–3) to deploy a card from your hand.</span>
           <div class="insp-actions">
             <button id="btn-upgrade-bld" class="mini-btn accent" style="display:none;">UP</button>
+            <button id="btn-cancel-deploy" class="mini-btn" style="display:none;">✕ CANCEL</button>
             <button id="btn-sell-bld" class="mini-btn danger" style="display:none;">SELL</button>
           </div>
         </div>
@@ -169,14 +170,15 @@
       </div>
     </div>
 
+    <div id="drag-ghost" class="drag-ghost hidden"></div>
     <div class="hazard-bar"></div>
   </div>
 
-  <script src="js/assets.js?v=0.5.2"></script>
-  <script src="js/data.js?v=0.5.2"></script>
-  <script src="js/audio.js?v=0.5.2"></script>
-  <script src="js/engine.js?v=0.5.2"></script>
-  <script src="js/renderer.js?v=0.5.2"></script>
-  <script src="js/ui.js?v=0.5.2"></script>
+  <script src="js/assets.js?v=0.5.3"></script>
+  <script src="js/data.js?v=0.5.3"></script>
+  <script src="js/audio.js?v=0.5.3"></script>
+  <script src="js/engine.js?v=0.5.3"></script>
+  <script src="js/renderer.js?v=0.5.3"></script>
+  <script src="js/ui.js?v=0.5.3"></script>
 </body>
 </html>

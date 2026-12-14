@@ -4,6 +4,7 @@ window.HF_UI = (function () {
   let lastStepAt = 0;
   let swReloading = false;
   let pendingSwReload = false;
+  let dragState = null;
 
   function $(id) { return document.getElementById(id); }
 
@@ -141,6 +142,20 @@ window.HF_UI = (function () {
       setHint('Building salvaged (+1⚡ Energy).');
       refreshBattleUI();
     });
+
+    const cancelBtn = $('btn-cancel-deploy');
+    if (cancelBtn) {
+      cancelBtn.addEventListener('click', () => {
+        const b = window.HF_ENGINE.getBattle();
+        if (!b) return;
+        b.selectedHandId = null;
+        b.selectedCardId = null;
+        b.targetingOrbital = false;
+        window.HF_AUDIO.click();
+        setHint('Deploy cancelled. Tap any unit/building to inspect, or drag/tap a card.');
+        refreshBattleUI();
+      });
+    }
 
     $('btn-res-armory').addEventListener('click', () => { $('modal-result').classList.add('hidden'); showScreen('armory'); });
     $('btn-res-replay').addEventListener('click', () => {
@@ -346,12 +361,26 @@ window.HF_UI = (function () {
 
     const tapped = window.HF_ENGINE.getEntityAt(row, col);
 
-    if (b.selectedHandId && b.selectedCardId && window.HF_ENGINE.canDeployCardAt(b.selectedCardId, row, col).ok) {
-      const res = window.HF_ENGINE.deployHandCard(b.selectedHandId, row, col);
-      if (res.ok) {
-        b.inspectedUid = res.entity.uid;
-        refreshBattleUI();
-        return;
+    if (b.selectedHandId && b.selectedCardId) {
+      const check = window.HF_ENGINE.canDeployCardAt(b.selectedCardId, row, col);
+      if (check.ok) {
+        const res = window.HF_ENGINE.deployHandCard(b.selectedHandId, row, col);
+        if (res.ok) {
+          b.inspectedUid = res.entity.uid;
+          setHint(`Deployed ${res.entity.name}! Tap any unit/building to inspect.`);
+          refreshBattleUI();
+          return;
+        }
+      } else {
+        // Tapping an invalid tile while in deploy mode cancels deploy cleanly (or inspects if enemy/ally there)
+        b.selectedHandId = null;
+        b.selectedCardId = null;
+        if (!tapped) {
+          setHint(`${check.reason} — Deploy mode cleared.`);
+          b.inspectedUid = null;
+          refreshBattleUI();
+          return;
+        }
       }
     }
 
@@ -361,10 +390,9 @@ window.HF_UI = (function () {
       const cdTxt = tapped.maxSkillCd > 0 ? (tapped.skillCd <= 0 ? ` • ${tapped.skillName} READY!` : ` • ${tapped.skillName} CD ${tapped.skillCd}T`) : (tapped.skillName ? ` • ${tapped.skillName}` : '');
       setHint(`${tapped.name} (${tapped.layer.toUpperCase()}) HP ${tapped.hp}/${tapped.maxHp} • ATK ${tapped.atk} • DEF ${effDef} • MV ${tapped.move}${cdTxt}`);
       refreshBattleUI();
-    } else if (b.selectedCardId) {
-      const check = window.HF_ENGINE.canDeployCardAt(b.selectedCardId, row, col);
-      setHint(check.reason || 'Tap a glowing pad (Cols 1–3) to deploy.');
+    } else {
       b.inspectedUid = null;
+      setHint('Drag a card onto the field, tap a card to deploy, or tap a unit/building to inspect.');
       refreshBattleUI();
     }
   }
@@ -407,6 +435,10 @@ window.HF_UI = (function () {
     $('btn-end-turn').disabled = b.phase !== 'player';
     $('btn-auto').disabled = b.phase !== 'player';
 
+    const cancelBtn = $('btn-cancel-deploy');
+    if (cancelBtn) {
+      cancelBtn.style.display = (b.phase === 'player' && (b.selectedHandId || b.targetingOrbital)) ? 'inline-block' : 'none';
+    }
     const ins = b.inspectedUid ? b.entities.find(e => e.uid === b.inspectedUid && e.hp > 0) : null;
     const upBldBtn = $('btn-upgrade-bld');
     const sellBldBtn = $('btn-sell-bld');
@@ -456,6 +488,33 @@ window.HF_UI = (function () {
     }
   }
 
+  function endCardDrag(commit, clientX, clientY) {
+    if (!dragState) return;
+    const ds = dragState;
+    dragState = null;
+    const ghost = $('drag-ghost');
+    if (ghost) ghost.classList.add('hidden');
+    window.HF_RENDERER.setDragPreview(null);
+    if (ds.cardEl) ds.cardEl.classList.remove('dragging-src');
+
+    if (commit && ds.active) {
+      const b = window.HF_ENGINE.getBattle();
+      const cell = window.HF_RENDERER.screenToCell(clientX, clientY);
+      if (b && cell && window.HF_ENGINE.canDeployCardAt(ds.cardId, cell.row, cell.col).ok) {
+        const res = window.HF_ENGINE.deployHandCard(ds.handId, cell.row, cell.col);
+        if (res.ok) {
+          b.selectedRow = cell.row;
+          b.inspectedUid = res.entity.uid;
+          setHint(`Dropped ${res.entity.name} at L${cell.row + 1}·C${cell.col + 1}!`);
+        }
+      } else if (cell) {
+        const check = window.HF_ENGINE.canDeployCardAt(ds.cardId, cell.row, cell.col);
+        setHint(check.reason || 'Drop cancelled.');
+      }
+      refreshBattleUI();
+    }
+  }
+
   function renderHand() {
     const b = window.HF_ENGINE.getBattle();
     if (!b) return;
@@ -475,7 +534,8 @@ window.HF_UI = (function () {
       if (!item) return;
       const canAfford = b.energy >= item.cost;
       const isReady = canAfford && b.phase === 'player';
-      const isUnit = window.HF_DATA.UNITS.some(u => u.id === item.id);
+      const isBld = item.type === 'lane_building' || item.type === 'sentry';
+      const isUnit = !isBld;
       const rank = b.fieldRanks[item.id] || 1;
       const barPct = Math.min(100, Math.round((b.energy / Math.max(1, item.cost)) * 100));
 
@@ -485,31 +545,122 @@ window.HF_UI = (function () {
         + (isReady ? ' ready' : '')
         + (!canAfford ? ' cant-afford' : '')
         + (item.layer === 'air' ? ' is-air' : '')
+        + (isBld ? ' is-bld' : '')
         + (rank > 1 ? ' is-mk' : '');
 
-      const tag = item.layer === 'air' ? `AIR·M${item.move}` : item.type === 'lane_building' ? '1/L' : item.type === 'sentry' ? 'SEN' : `M${item.move}·D${item.def}`;
+      const tag = isBld
+        ? (item.type === 'lane_building' ? 'BLD' : 'SEN')
+        : (item.layer === 'air' ? `AIR·M${item.move}` : `M${item.move}·D${item.def}`);
       const starsHtml = isUnit ? `<span class="card-stars">${'★'.repeat(rank)}</span>` : '';
       card.innerHTML = `
         <span class="card-tag">${tag}</span>
         <span class="card-cost">${item.cost}⚡</span>
-        <img src="${(window.HF_ASSETS && window.HF_ASSETS[item.sprite]) || ''}" alt="${item.short}" />
+        <img src="${(window.HF_ASSETS && window.HF_ASSETS[item.sprite]) || ''}" alt="${item.short}" draggable="false" />
         ${starsHtml}
         <div class="card-footer">
           <div class="card-name">${item.short}</div>
           <div class="card-bar"><div class="card-bar-fill" style="width:${barPct}%"></div></div>
         </div>
       `;
-      card.addEventListener('click', () => {
+
+      // Unified Pointer Handler: Drag-and-Drop onto Battlefield OR Tap-to-Select / Tap-Again-to-Quick-Deploy
+      card.addEventListener('pointerdown', (e) => {
         if (b.phase !== 'player') return;
+        dragState = {
+          handId: hc.handId,
+          cardId: item.id,
+          item,
+          cardEl: card,
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          active: false,
+          canAfford
+        };
+      });
+
+      card.addEventListener('pointermove', (e) => {
+        if (!dragState || dragState.pointerId !== e.pointerId) return;
+        const dx = e.clientX - dragState.startX;
+        const dy = e.clientY - dragState.startY;
+
+        // Detach into Drag & Drop when dragging upward (>12px) or onto the battlefield
+        if (!dragState.active && dragState.canAfford && (dy < -12 || (Math.abs(dy) > 16 && Math.abs(dy) > Math.abs(dx)))) {
+          dragState.active = true;
+          card.setPointerCapture(e.pointerId);
+          card.classList.add('dragging-src');
+          b.targetingOrbital = false;
+          b.selectedHandId = hc.handId;
+          b.selectedCardId = item.id;
+          window.HF_RENDERER.focusCol(0);
+          const ghost = $('drag-ghost');
+          if (ghost) {
+            ghost.className = 'drag-ghost' + (isBld ? ' is-bld' : item.layer === 'air' ? ' is-air' : '');
+            ghost.innerHTML = `<img src="${(window.HF_ASSETS && window.HF_ASSETS[item.sprite]) || ''}" /><span>${item.short}</span>`;
+            ghost.classList.remove('hidden');
+          }
+          setHint(`Drag ${item.name} onto any glowing + pad & release to deploy!`);
+        }
+
+        if (dragState.active) {
+          e.preventDefault();
+          const ghost = $('drag-ghost');
+          if (ghost) {
+            ghost.style.left = `${e.clientX}px`;
+            ghost.style.top = `${e.clientY}px`;
+          }
+          const cell = window.HF_RENDERER.screenToCell(e.clientX, e.clientY);
+          if (cell) {
+            const ok = window.HF_ENGINE.canDeployCardAt(item.id, cell.row, cell.col).ok;
+            window.HF_RENDERER.setDragPreview({ cardId: item.id, row: cell.row, col: cell.col, ok });
+            if (ghost) ghost.classList.toggle('invalid', !ok);
+          } else {
+            window.HF_RENDERER.setDragPreview(null);
+            if (ghost) ghost.classList.remove('invalid');
+          }
+        }
+      });
+
+      card.addEventListener('pointerup', (e) => {
+        if (!dragState || dragState.pointerId !== e.pointerId) return;
+        if (dragState.active) {
+          endCardDrag(true, e.clientX, e.clientY);
+          return;
+        }
+        const dx = Math.abs(e.clientX - dragState.startX);
+        const dy = Math.abs(e.clientY - dragState.startY);
+        dragState = null;
+        if (dx > 12 || dy > 12) return; // was a horizontal dock scroll
+
+        // Tap behavior: Tap once to select & highlight '+' pads; Tap again to Quick-Deploy!
         b.targetingOrbital = false;
+        if (b.selectedHandId === hc.handId) {
+          const res = window.HF_ENGINE.quickDeployHandCard(hc.handId);
+          if (res.ok) {
+            b.inspectedUid = res.entity.uid;
+            window.HF_RENDERER.focusCol(res.entity.col);
+            setHint(`Quick-deployed ${res.entity.name} at L${res.entity.row + 1}·C${res.entity.col + 1}!`);
+          } else {
+            setHint(res.reason);
+          }
+          refreshBattleUI();
+          return;
+        }
+
         b.selectedHandId = hc.handId;
         b.selectedCardId = item.id;
         window.HF_AUDIO.click();
         const stats = window.HF_ENGINE.getUnitStats(item.id, rank);
-        setHint(`${item.name} (${item.cost}⚡): HP ${stats.hp} • ATK ${stats.atk} • DEF ${stats.def} • MV ${item.move} — ${item.skillDesc}`);
-        if (item.deployZone === 'spawn') window.HF_RENDERER.focusCol(0);
+        const zoneTxt = isBld ? 'Cols 1–Mid' : 'Cols 1–3';
+        setHint(`${item.name} (${item.cost}⚡) HP ${stats.hp}·ATK ${stats.atk}·DEF ${stats.def} — Tap a glowing + pad (${zoneTxt}) or tap card again to quick-deploy!`);
+        window.HF_RENDERER.focusCol(0);
         refreshBattleUI();
       });
+
+      card.addEventListener('pointercancel', () => {
+        if (dragState && dragState.cardEl === card) endCardDrag(false, 0, 0);
+      });
+
       grid.appendChild(card);
     });
   }
