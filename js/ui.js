@@ -377,9 +377,10 @@ window.HF_UI = (function () {
     $('lbl-units').textContent = `${window.HF_ENGINE.countPlayerUnits()}/${window.HF_ENGINE.MAX_PLAYER_UNITS}`;
     $('btn-speed').textContent = `${b.speedMult}×`;
 
-    $('lbl-energy').textContent = `⚡ ${b.energy}/${b.maxEnergy} EN`;
+    const enCap = window.HF_ENGINE.MAX_STORED_ENERGY || 10;
+    $('lbl-energy').textContent = `⚡ ${b.energy}/${enCap} (+${b.maxEnergy}/T)`;
     $('lbl-piles').textContent = `DECK ${b.drawPile.length} • DISC ${b.discardPile.length}`;
-    $('bar-energy').style.width = `${Math.min(100, Math.round((b.energy / Math.max(1, b.maxEnergy)) * 100))}%`;
+    $('bar-energy').style.width = `${Math.min(100, Math.round((b.energy / enCap) * 100))}%`;
     $('btn-refresh').disabled = b.energy < 1 || b.phase !== 'player';
 
     const nextBase = window.HF_DATA.BASE_LEVELS[b.baseLv];

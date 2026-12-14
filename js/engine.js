@@ -6,6 +6,7 @@ window.HF_ENGINE = (function () {
   const MAX_HAND_SIZE = 6;
   const MIN_DECK_SIZE = 8;
   const MAX_DECK_SIZE = 16;
+  const MAX_STORED_ENERGY = 10;
 
   let save = loadSave();
   let battle = null;
@@ -451,7 +452,7 @@ window.HF_ENGINE = (function () {
     const idx = battle.entities.findIndex(e => e.uid === uid && e.hp > 0 && e.isLaneBuilding);
     if (idx < 0) return { ok: false, reason: 'Building not found' };
     const bld = battle.entities[idx];
-    battle.energy = Math.min(battle.maxEnergy + 1, battle.energy + 1);
+    battle.energy = Math.min(MAX_STORED_ENERGY, battle.energy + 1);
     bld.hp = 0;
     battle.entities.splice(idx, 1);
     battle.inspectedUid = null;
@@ -661,7 +662,7 @@ window.HF_ENGINE = (function () {
     const idx = battle.supplyPods.findIndex(p => p.row === ent.row && p.col === ent.col);
     if (idx < 0) return;
     battle.supplyPods.splice(idx, 1);
-    battle.energy = Math.min(battle.maxEnergy + 2, battle.energy + 2);
+    battle.energy = Math.min(MAX_STORED_ENERGY, battle.energy + 2);
     const drawn = drawCards(2);
     battle.overclockTurns = Math.max(battle.overclockTurns, 2);
     addParticles(ent.row, ent.col, '#38e54d', 14);
@@ -1004,16 +1005,16 @@ window.HF_ENGINE = (function () {
     rollNextBreaches();
     if (battle.turn % 3 === 2) spawnSupplyPod();
 
-    // Refill Energy (3-5 per turn) & draw up to hand limit
+    // Store remaining Energy + add per-turn Energy (3-5/T, max 10 stored)
     battle.maxEnergy = getMaxEnergy();
-    battle.energy = battle.maxEnergy;
+    battle.energy = Math.min(MAX_STORED_ENERGY, battle.energy + battle.maxEnergy);
     const needDraw = Math.max(0, getTurnDrawCount() - battle.hand.length);
     const drawn = drawCards(needDraw);
 
     const orbGain = 16 + (battle.baseLv >= 3 ? 4 : 0) + (save.orbitalTechLv - 1) * 2;
     battle.orbitalCharge = Math.min(100, battle.orbitalCharge + orbGain);
     battle.phase = 'player';
-    addLog(`Turn ${battle.turn} — ${battle.energy} EN ready, drew ${drawn} card${drawn === 1 ? '' : 's'}.`);
+    addLog(`Turn ${battle.turn} — +${battle.maxEnergy} EN (${battle.energy}/${MAX_STORED_ENERGY} stored), drew ${drawn} card${drawn === 1 ? '' : 's'}.`);
     return false;
   }
 
@@ -1251,6 +1252,7 @@ window.HF_ENGINE = (function () {
     MAX_PLAYER_UNITS,
     MIN_DECK_SIZE,
     MAX_DECK_SIZE,
+    MAX_STORED_ENERGY,
     getSave,
     persistSave,
     getDeckSize,
