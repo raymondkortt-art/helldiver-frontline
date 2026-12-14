@@ -471,11 +471,15 @@ window.HF_RENDERER = (function () {
         ? (ent.team === 'player' ? 0.08 : -0.08)
         : ((ent.recoil || 0) * -0.012);
 
-      const sp = getImg(ent.sprite);
+      const isAttackPose = Math.abs(ent.recoil || 0) > 1.4;
+      const isStridePose = moving && Math.sin(now * 0.022 + idx) > 0.15;
+      const actSp = (isAttackPose || isStridePose) ? getImg(ent.sprite + '_act') : null;
+      const sp = actSp || getImg(ent.sprite);
       const drawY = pos.y + stackY + liftY - maxSprite * 0.48;
       if (sp) {
         const aspect = sp.width / sp.height;
-        let dw = maxSprite, dh = maxSprite;
+        const animBoost = actSp ? 1.16 : 1.0;
+        let dw = maxSprite * animBoost, dh = maxSprite * animBoost;
         if (aspect > 1) dh = maxSprite / aspect;
         else dw = maxSprite * aspect;
 
@@ -493,7 +497,7 @@ window.HF_RENDERER = (function () {
         ctx.restore();
 
         // Bright comic Muzzle Flash when firing!
-        if (Math.abs(ent.recoil || 0) > 4.2) {
+        if (!actSp && Math.abs(ent.recoil || 0) > 4.2) {
           const muzzleX = drawX + (ent.team === 'player' ? dw * 0.42 : -dw * 0.42);
           const muzzleY = drawY + maxSprite * 0.52;
           ctx.save();

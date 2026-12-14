@@ -1,12 +1,12 @@
-# Helldiver Frontline — Session Handoff (v0.5.0)
+# Helldiver Frontline — Session Handoff (v0.5.2)
 
 ## Current Status
-- **Version:** `v0.5.0` (Deck + Energy Rework, Compact <=30 Stats, Flat DEF, Air Pass-Through, Skills & CD, 3-Cell Deploy)
+- **Version:** `v0.5.2` (Deck + Energy Rework, Compact <=30 Stats, Flat DEF, Air Pass-Through, Skills & CD, 3-Cell Deploy)
 - **Live GitHub Pages:** https://raymondkortt-art.github.io/helldiver-frontline/
 - **GitHub Repo:** `raymondkortt-art/helldiver-frontline` (branch `main`)
-- **PWA Auto-Update:** Network-first `cache: 'no-store'` `sw.js` (`v0.5.0`) with `visibilitychange` / `pageshow` checks and safe `controllerchange` auto-reload.
+- **PWA Auto-Update:** Network-first `cache: 'no-store'` `sw.js` (`v0.5.2`) with `visibilitychange` / `pageshow` checks and safe `controllerchange` auto-reload.
 
-## Major Changes in v0.5.0
+## Major Changes in v0.5.2
 1. **Deck + Energy Loop (Replaces REQ Economy):**
    - `3–5` Energy per turn (`Base Lv.1 = 3 EN`, `Lv.2 = 4 EN`, `Lv.3 = 5 EN`; `Comms Relay Lv.2+` adds `+1 EN`, max `6`).
    - Cards cost `1–4 EN`. Draw 4 cards/turn from customizable Deck (`8–16` cards, `0–3` copies per unlocked unit/structure).
@@ -28,8 +28,12 @@
 ## Architecture Files
 - `index.html`, `css/style.css`, `manifest.json`, `sw.js`
 - `js/assets.js` (38 embedded Carbot `.webp` sprites & 5 PvZ 2 aerial planetary maps)
-- `js/data.js` (v0.5.0 compact <=30 unit/structure/enemy/stage/deck catalog)
+- `js/data.js` (v0.5.2 compact <=30 unit/structure/enemy/stage/deck catalog)
 - `js/engine.js` (Deck/Energy/Refresh, Flat DEF, Air Pass-Through, Skills/CD, Wave Surges)
 - `js/renderer.js` (Unbroken 1:1 aerial terrain, `68x68` checkerboard, DEF/Skill badges, Wave Surge banner)
 - `js/ui.js` (Priconne HUD, Hand/Energy dock, Armory Deck Builder)
 - `js/audio.js` (Procedural Web Audio SFX)
+
+## v0.5.1 – v0.5.2 Polish
+- **v0.5.1:** Energy carries over between turns (`+3` to `+5 EN/T`, up to `10⚡` stored cap).
+- **v0.5.2:** Added 5 custom Carbot 2-frame action/firing sprites (`ally_seaf_act`, `helldiver_act`, `unit_sniper_act`, `ally_rover_act`, `unit_mech_act` — 43 total `.webp` assets) wired into `renderer.js` for attack recoil & walk stride animation.
