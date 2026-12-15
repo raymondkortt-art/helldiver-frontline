@@ -655,3 +655,123 @@ body.in-battle #top-bar { display: none; }
 .drag-ghost img { width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.8)); }
 .drag-ghost span { font-size: 9px; font-weight: 900; color: #ffe81f; line-height: 1; margin-top: 1px; }
 .drag-ghost.hidden { display: none !important; }
+
+/* ===== v0.6.0 NORMAL / HELLDIVE DIFFICULTY TOGGLE & BADGES ===== */
+.diff-bar {
+  background: linear-gradient(180deg, #212a38 0%, #151b26 100%);
+  border: 1.5px solid var(--border-hi);
+  border-radius: 12px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 3px 0 #0b0e14;
+}
+.diff-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.diff-btn {
+  min-height: 40px;
+  border-radius: 9px;
+  border: 1.5px solid #3c4a63;
+  background: #141923;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.diff-btn:active { transform: translateY(1px); }
+.diff-btn.active {
+  background: linear-gradient(180deg, #ffe81f 0%, #d4a700 100%);
+  border-color: #fff27a;
+  color: #12151c;
+  box-shadow: 0 2px 0 #6e5500;
+}
+.diff-btn.helldive.active {
+  background: linear-gradient(180deg, #ff4747 0%, #b51520 100%);
+  border-color: #ff9c9c;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.65);
+  box-shadow: 0 2px 0 #5c070e;
+}
+.diff-desc {
+  margin-top: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-align: center;
+  line-height: 1.3;
+}
+.diff-desc.helldive { color: #ff8c8c; }
+
+.stage-card.helldive-mode {
+  border-color: rgba(255, 71, 71, 0.65);
+  box-shadow: inset 0 1px 0 rgba(255,110,110,0.16), 0 3px 0 #26090c;
+}
+.stage-card.helldive-mode .px-btn.primary {
+  background: linear-gradient(180deg, #ff4747 0%, #b51520 100%);
+  border-color: #ff9c9c;
+  color: #fff;
+}
+.stage-rewards-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 10px;
+  font-weight: 800;
+}
+.stage-rew-pill {
+  color: #ffe81f;
+  background: rgba(255, 232, 31, 0.12);
+  border: 1px solid rgba(255, 232, 31, 0.32);
+  border-radius: 5px;
+  padding: 1px 5px;
+}
+.stage-rew-pill.helldive {
+  color: #ff9e9e;
+  background: rgba(255, 59, 59, 0.18);
+  border-color: rgba(255, 85, 85, 0.5);
+}
+.stage-alt-stars {
+  font-size: 9.5px;
+  font-weight: 900;
+  color: #ff7b7b;
+  letter-spacing: 0.3px;
+}
+.stage-stars.helldive { color: #ff5e5e; }
+
+.hud-diff {
+  background: linear-gradient(180deg, #ff3b3b 0%, #a8101a 100%);
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid #ff9c9c;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.65);
+}
+.hud-diff.hidden { display: none; }
+
+.res-diff {
+  display: inline-block;
+  margin: 2px 0 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.7px;
+  color: var(--se-yellow);
+  background: rgba(255, 232, 31, 0.12);
+  border: 1px solid rgba(255, 232, 31, 0.35);
+}
+.res-diff.helldive {
+  color: #fff;
+  background: linear-gradient(180deg, #ff3b3b 0%, #a8101a 100%);
+  border-color: #ff9c9c;
+}

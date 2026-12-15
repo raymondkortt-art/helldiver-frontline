@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <link rel="manifest" href="manifest.json" />
   <title>HELLDIVER FRONTLINE — Tactical Deck Base War</title>
-  <link rel="stylesheet" href="css/style.css?v=0.5.3" />
+  <link rel="stylesheet" href="css/style.css?v=0.6.0" />
 </head>
 <body>
   <div id="app-shell">
@@ -18,7 +18,7 @@
         <div class="brand-badge">SE</div>
         <div>
           <div class="brand-title">HELLDIVER FRONTLINE</div>
-          <div class="brand-sub">TACTICAL DECK BASE WAR • v0.5.3</div>
+          <div class="brand-sub">TACTICAL DECK BASE WAR • v0.6.0</div>
         </div>
       </div>
       <div class="top-actions">
@@ -34,6 +34,13 @@
       <div class="hero-card">
         <div class="hero-title">GALACTIC FRONTLINE</div>
         <div class="hero-sub">DECK-BASED 1–5 ROW TACTICS • FLAT DEF • AIR PASS-THROUGH • SKILLS</div>
+      </div>
+      <div class="diff-bar">
+        <div class="diff-toggle" role="group" aria-label="Mission Difficulty">
+          <button id="btn-diff-normal" class="diff-btn active" type="button">NORMAL</button>
+          <button id="btn-diff-helldive" class="diff-btn helldive" type="button">☠ HELLDIVE</button>
+        </div>
+        <div id="lbl-diff-desc" class="diff-desc">Standard Super Earth deployment • Baseline enemy threat &amp; rewards.</div>
       </div>
       <div class="section-hdr">
         <span>SELECT OPERATION</span>
@@ -71,6 +78,7 @@
           <div class="hud-row">
             <div class="hud-pill-group">
               <span id="lbl-stage" class="hud-stage">STG 1</span>
+              <span id="lbl-diff" class="hud-diff hidden">HELLDIVE</span>
               <span id="lbl-turn" class="hud-stat">T1</span>
               <span id="lbl-units" class="hud-stat">0/30</span>
             </div>
@@ -145,6 +153,7 @@
     <div id="modal-result" class="modal hidden">
       <div class="modal-card">
         <div id="res-title" class="res-title">OPERATION CLEARED</div>
+        <div id="res-diff" class="res-diff">NORMAL</div>
         <div id="res-stars" class="res-stars">★★★</div>
         <div id="res-rewards" class="res-rewards">+220 Slips • +14 Samples</div>
         <div class="modal-actions">
@@ -158,7 +167,7 @@
     <!-- TACTICAL HELP MODAL -->
     <div id="modal-help" class="modal hidden">
       <div class="modal-card" style="text-align:left;">
-        <div class="res-title" style="text-align:center;margin-bottom:8px;">TACTICAL FIELD MANUAL (v0.5)</div>
+        <div class="res-title" style="text-align:center;margin-bottom:8px;">TACTICAL FIELD MANUAL (v0.6)</div>
         <ul class="help-list">
           <li><strong>Deck &amp; Energy (3–5⚡/Turn):</strong> Unused Energy stores between turns (up to 10⚡)! Play cards (cost 1–4⚡) from your Hand. Tap <strong>REFRESH (1⚡)</strong> to cycle your hand; Discard auto-reshuffles when empty.</li>
           <li><strong>3-Cell Deploy &amp; Upgrades:</strong> Deploy units anywhere in <strong>Cols 1–3</strong>. Use <strong>BASE UP</strong> for +1⚡/turn, and <strong>MK+</strong> to promote unit types mid-battle!</li>
@@ -174,11 +183,11 @@
     <div class="hazard-bar"></div>
   </div>
 
-  <script src="js/assets.js?v=0.5.3"></script>
-  <script src="js/data.js?v=0.5.3"></script>
-  <script src="js/audio.js?v=0.5.3"></script>
-  <script src="js/engine.js?v=0.5.3"></script>
-  <script src="js/renderer.js?v=0.5.3"></script>
-  <script src="js/ui.js?v=0.5.3"></script>
+  <script src="js/assets.js?v=0.6.0"></script>
+  <script src="js/data.js?v=0.6.0"></script>
+  <script src="js/audio.js?v=0.6.0"></script>
+  <script src="js/engine.js?v=0.6.0"></script>
+  <script src="js/renderer.js?v=0.6.0"></script>
+  <script src="js/ui.js?v=0.6.0"></script>
 </body>
 </html>

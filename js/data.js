@@ -289,11 +289,38 @@ window.HF_DATA = (function () {
     { lv: 3, name: 'Orbital Fortress', energyPerTurn: 5, hpBonus: 45, turretAtk: 8, turretRange: 4, cost: 4 }
   ];
 
+  const DIFFICULTIES = {
+    normal: {
+      id: 'normal',
+      label: 'NORMAL',
+      baseHpMult: 1.0,
+      enemyHpMult: 1.0,
+      enemyAtkBonus: 0,
+      heavyDefBonus: 0,
+      surgeExtra: 0,
+      rewardMult: 1.0,
+      desc: 'Standard Super Earth deployment • Baseline enemy threat & rewards.'
+    },
+    helldive: {
+      id: 'helldive',
+      label: 'HELLDIVE',
+      baseHpMult: 1.3,
+      enemyHpMult: 1.25,
+      enemyAtkBonus: 1,
+      heavyDefBonus: 1,
+      surgeExtra: 1,
+      rewardMult: 1.5,
+      desc: 'Enemy +25% HP, +1 ATK, +1 Heavy DEF, +30% Base HP, +1 Surge • +50% Rewards!'
+    }
+  };
+
   const DEFAULT_SAVE = {
     reqSlips: 260,
     samples: 16,
     maxStageUnlocked: 1,
     stageStars: {},
+    stageStarsHelldive: {},
+    difficulty: 'normal',
     unlockedUnits: ['seaf', 'helldiver', 'sniper', 'rover'],
     unitLevels: {
       seaf: 1, helldiver: 1, sniper: 1, rover: 1,
@@ -319,5 +346,5 @@ window.HF_DATA = (function () {
     return UNITS.find(u => u.id === id) || STRUCTURES.find(s => s.id === id) || null;
   }
 
-  return { UNITS, STRUCTURES, ORBITALS, ENEMIES, STAGES, BASE_LEVELS, DEFAULT_SAVE, getUnitById };
+  return { UNITS, STRUCTURES, ORBITALS, ENEMIES, STAGES, BASE_LEVELS, DIFFICULTIES, DEFAULT_SAVE, getUnitById };
 })();

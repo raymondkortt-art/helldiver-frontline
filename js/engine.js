@@ -21,7 +21,9 @@ window.HF_ENGINE = (function () {
         return Object.assign({}, window.HF_DATA.DEFAULT_SAVE, parsed, {
           unitLevels: Object.assign({}, window.HF_DATA.DEFAULT_SAVE.unitLevels, parsed.unitLevels || {}),
           deckCopies: Object.assign({}, parsed.deckCopies || window.HF_DATA.DEFAULT_SAVE.deckCopies),
-          stageStars: Object.assign({}, parsed.stageStars || {})
+          stageStars: Object.assign({}, parsed.stageStars || {}),
+          stageStarsHelldive: Object.assign({}, parsed.stageStarsHelldive || {}),
+          difficulty: parsed.difficulty === 'helldive' ? 'helldive' : 'normal'
         });
       }
     } catch (e) { /* ignore storage errors */ }
@@ -33,6 +35,17 @@ window.HF_ENGINE = (function () {
   }
 
   function getSave() { return save; }
+
+  function getDifficulty() {
+    return save.difficulty === 'helldive' ? 'helldive' : 'normal';
+  }
+
+  function setDifficulty(diffId) {
+    save.difficulty = diffId === 'helldive' ? 'helldive' : 'normal';
+    persistSave();
+    window.HF_AUDIO.click();
+    return save.difficulty;
+  }
 
   function getDeckSize() {
     const copies = save.deckCopies || {};
@@ -160,14 +173,19 @@ window.HF_ENGINE = (function () {
     return { ok: true };
   }
 
-  function startStage(stageId) {
+  function startStage(stageId, diffOverride) {
     const stage = window.HF_DATA.STAGES.find(s => s.id === stageId) || window.HF_DATA.STAGES[0];
+    const diffId = (diffOverride || save.difficulty) === 'helldive' ? 'helldive' : 'normal';
+    const diff = (window.HF_DATA.DIFFICULTIES && window.HF_DATA.DIFFICULTIES[diffId]) || window.HF_DATA.DIFFICULTIES.normal;
     const baseBaseHp = 60 + (save.baseTechLv - 1) * 8;
+    const scaledEnemyBaseHp = Math.round(stage.enemyBaseHp * diff.baseHpMult);
     const deckList = getDeckCardList();
     const initialDraw = shuffleArray(deckList.length >= 4 ? deckList : ['seaf', 'seaf', 'helldiver', 'helldiver', 'sniper', 'sniper', 'rover', 'rover']);
 
     battle = {
       stage,
+      difficulty: diff.id,
+      diffConfig: diff,
       rows: stage.rows,
       cols: stage.cols,
       midCol: Math.floor(stage.cols / 2),
@@ -181,8 +199,8 @@ window.HF_ENGINE = (function () {
       baseLv: 1,
       playerBaseHp: baseBaseHp,
       playerBaseMaxHp: baseBaseHp,
-      enemyBaseHp: stage.enemyBaseHp,
-      enemyBaseMaxHp: stage.enemyBaseHp,
+      enemyBaseHp: scaledEnemyBaseHp,
+      enemyBaseMaxHp: scaledEnemyBaseHp,
       orbitalCharge: 25,
       orbitalType: save.orbitalType || '500kg',
       overclockTurns: 0,
@@ -713,8 +731,12 @@ window.HF_ENGINE = (function () {
     }
 
     const sc = battle.stage.scale || 1;
-    const scaledHp = Math.min(35, Math.round(def.hp * sc));
-    const scaledAtk = Math.min(20, Math.round(def.atk * sc));
+    const diff = battle.diffConfig || window.HF_DATA.DIFFICULTIES.normal;
+    const scaledHp = Math.min(40, Math.round(def.hp * sc * diff.enemyHpMult));
+    const scaledAtk = Math.min(22, Math.round(def.atk * sc) + (diff.enemyAtkBonus || 0));
+    const baseDef = def.def || 0;
+    const isHeavyOrBoss = baseDef >= 2 || !!def.isBoss || def.id === battle.stage.boss;
+    const scaledDef = baseDef + (isHeavyOrBoss ? (diff.heavyDefBonus || 0) : 0);
     const ent = {
       uid: nextUid++,
       team: 'enemy',
@@ -729,7 +751,7 @@ window.HF_ENGINE = (function () {
       hp: scaledHp,
       maxHp: scaledHp,
       atk: scaledAtk,
-      def: def.def || 0,
+      def: scaledDef,
       move: def.move,
       spd: def.spd,
       hRange: def.hRange,
@@ -753,7 +775,8 @@ window.HF_ENGINE = (function () {
     const st = battle.stage;
     const nextTurn = battle.turn + 1;
     const isSurge = (st.surgeTurns || []).includes(nextTurn);
-    const baseCount = Math.max(1, Math.round(st.spawnRate + (isSurge ? Math.max(1, Math.ceil(battle.rows * 0.6)) : 0)));
+    const diff = battle.diffConfig || window.HF_DATA.DIFFICULTIES.normal;
+    const baseCount = Math.max(1, Math.round(st.spawnRate + (isSurge ? Math.max(1, Math.ceil(battle.rows * 0.6)) + (diff.surgeExtra || 0) : 0)));
     const breaches = [];
     for (let i = 0; i < baseCount; i++) {
       const pick = st.pool[Math.floor(Math.random() * st.pool.length)];
@@ -1192,16 +1215,24 @@ window.HF_ENGINE = (function () {
     if (!battle || battle.phase === 'won' || battle.phase === 'lost') return true;
     if (battle.enemyBaseHp <= 0) {
       battle.phase = 'won';
+      const diff = battle.diffConfig || window.HF_DATA.DIFFICULTIES.normal;
       const hpPct = battle.playerBaseHp / battle.playerBaseMaxHp;
       const stars = hpPct >= 0.75 ? 3 : hpPct >= 0.4 ? 2 : 1;
-      save.stageStars[battle.stage.id] = Math.max(save.stageStars[battle.stage.id] || 0, stars);
+      if (battle.difficulty === 'helldive') {
+        if (!save.stageStarsHelldive) save.stageStarsHelldive = {};
+        save.stageStarsHelldive[battle.stage.id] = Math.max(save.stageStarsHelldive[battle.stage.id] || 0, stars);
+      } else {
+        save.stageStars[battle.stage.id] = Math.max(save.stageStars[battle.stage.id] || 0, stars);
+      }
       if (battle.stage.id >= save.maxStageUnlocked && battle.stage.id < window.HF_DATA.STAGES.length) {
         save.maxStageUnlocked = battle.stage.id + 1;
       }
-      save.reqSlips += battle.stage.rewardReq;
-      save.samples += battle.stage.rewardSamples;
+      const rewardReq = Math.round(battle.stage.rewardReq * diff.rewardMult);
+      const rewardSamples = Math.round(battle.stage.rewardSamples * diff.rewardMult);
+      save.reqSlips += rewardReq;
+      save.samples += rewardSamples;
       persistSave();
-      battle.result = { won: true, stars, req: battle.stage.rewardReq, samples: battle.stage.rewardSamples };
+      battle.result = { won: true, stars, req: rewardReq, samples: rewardSamples, difficulty: battle.difficulty };
       window.HF_AUDIO.win();
       return true;
     }
@@ -1212,7 +1243,7 @@ window.HF_ENGINE = (function () {
       save.reqSlips += consolReq;
       save.samples += consolSmp;
       persistSave();
-      battle.result = { won: false, stars: 0, req: consolReq, samples: consolSmp };
+      battle.result = { won: false, stars: 0, req: consolReq, samples: consolSmp, difficulty: battle.difficulty };
       window.HF_AUDIO.lose();
       return true;
     }
@@ -1284,6 +1315,8 @@ window.HF_ENGINE = (function () {
     MAX_STORED_ENERGY,
     getSave,
     persistSave,
+    getDifficulty,
+    setDifficulty,
     getDeckSize,
     getDeckCardList,
     adjustDeckCopy,

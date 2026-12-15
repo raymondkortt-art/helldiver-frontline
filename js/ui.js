@@ -37,6 +37,14 @@ window.HF_UI = (function () {
     window.HF_RENDERER.init($('battle-canvas'), $('radar-canvas'), onCellTap);
     window.addEventListener('resize', () => window.HF_RENDERER.resize());
 
+    $('btn-diff-normal').addEventListener('click', () => {
+      window.HF_ENGINE.setDifficulty('normal');
+      renderHub();
+    });
+    $('btn-diff-helldive').addEventListener('click', () => {
+      window.HF_ENGINE.setDifficulty('helldive');
+      renderHub();
+    });
     $('btn-mute').addEventListener('click', () => {
       const s = window.HF_ENGINE.getSave();
       s.muted = !s.muted;
@@ -208,24 +216,51 @@ window.HF_UI = (function () {
 
   function renderHub() {
     const s = window.HF_ENGINE.getSave();
+    const diffId = window.HF_ENGINE.getDifficulty();
+    const isHd = diffId === 'helldive';
+    const diff = window.HF_DATA.DIFFICULTIES[diffId] || window.HF_DATA.DIFFICULTIES.normal;
+
+    const btnNorm = $('btn-diff-normal');
+    const btnHd = $('btn-diff-helldive');
+    const lblDesc = $('lbl-diff-desc');
+    if (btnNorm) btnNorm.classList.toggle('active', !isHd);
+    if (btnHd) btnHd.classList.toggle('active', isHd);
+    if (lblDesc) {
+      lblDesc.textContent = diff.desc;
+      lblDesc.classList.toggle('helldive', isHd);
+    }
+
     $('hub-deck-count').textContent = `DECK: ${window.HF_ENGINE.getDeckSize()} CARDS`;
     const list = $('stage-list');
     list.innerHTML = '';
     window.HF_DATA.STAGES.forEach(st => {
       const locked = st.id > s.maxStageUnlocked;
-      const stars = s.stageStars[st.id] || 0;
+      const normStars = (s.stageStars && s.stageStars[st.id]) || 0;
+      const hdStars = (s.stageStarsHelldive && s.stageStarsHelldive[st.id]) || 0;
+      const activeStars = isHd ? hdStars : normStars;
+      const scaledBaseHp = Math.round(st.enemyBaseHp * diff.baseHpMult);
+      const scaledReq = Math.round(st.rewardReq * diff.rewardMult);
+      const scaledSmp = Math.round(st.rewardSamples * diff.rewardMult);
+      const altBadge = !isHd && hdStars > 0
+        ? `<span class="stage-alt-stars">☠ HD ${'★'.repeat(hdStars)}</span>`
+        : (isHd && normStars > 0 ? `<span class="stage-alt-stars" style="color:#ffe81f;">NORM ${'★'.repeat(normStars)}</span>` : '');
+
       const card = document.createElement('div');
-      card.className = 'stage-card' + (locked ? ' locked' : '');
+      card.className = 'stage-card' + (locked ? ' locked' : '') + (isHd ? ' helldive-mode' : '');
       const bgSrc = (window.HF_ASSETS && window.HF_ASSETS[st.bg]) || '';
       card.innerHTML = `
         <img class="stage-thumb" src="${bgSrc}" alt="${st.planet}" />
         <div class="stage-info">
           <div class="stage-name">STAGE ${st.id}: ${st.name}</div>
-          <div class="stage-meta">${st.rows} ROW${st.rows > 1 ? 'S' : ''} × ${st.cols} CELLS • ${st.faction.toUpperCase()}</div>
+          <div class="stage-meta">${st.rows}R × ${st.cols}C • ${st.faction.toUpperCase()} • BASE ${scaledBaseHp} HP</div>
           <div class="stage-desc">${st.desc}</div>
-          <div class="stage-stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
+          <div class="stage-rewards-row">
+            <span class="stage-stars${isHd ? ' helldive' : ''}">${'★'.repeat(activeStars)}${'☆'.repeat(3 - activeStars)}</span>
+            <span class="stage-rew-pill${isHd ? ' helldive' : ''}">+${scaledReq}R • +${scaledSmp}S</span>
+            ${altBadge}
+          </div>
         </div>
-        <button class="px-btn primary" ${locked ? 'disabled' : ''}>${locked ? 'LOCKED' : 'DROP'}</button>
+        <button class="px-btn primary" ${locked ? 'disabled' : ''}>${locked ? 'LOCKED' : (isHd ? 'HELLDIVE' : 'DROP')}</button>
       `;
       if (!locked) card.querySelector('button').addEventListener('click', () => launchStage(st.id));
       list.appendChild(card);
@@ -401,6 +436,8 @@ window.HF_UI = (function () {
     const b = window.HF_ENGINE.getBattle();
     if (!b) return;
     $('lbl-stage').textContent = `STG ${b.stage.id} • ${b.rows}R`;
+    const lblDiff = $('lbl-diff');
+    if (lblDiff) lblDiff.classList.toggle('hidden', b.difficulty !== 'helldive');
     $('lbl-turn').textContent = `T${b.turn}`;
     $('lbl-units').textContent = `${window.HF_ENGINE.countPlayerUnits()}/${window.HF_ENGINE.MAX_PLAYER_UNITS}`;
     $('btn-speed').textContent = `${b.speedMult}×`;
@@ -704,6 +741,12 @@ window.HF_UI = (function () {
     updateHeader();
     $('res-title').textContent = b.result.won ? 'OPERATION CLEARED!' : 'OUTPOST OVERRUN';
     $('res-title').style.color = b.result.won ? '#ffe81f' : '#ff3b3b';
+    const resDiff = $('res-diff');
+    if (resDiff) {
+      const isHd = b.result.difficulty === 'helldive';
+      resDiff.textContent = isHd ? '☠ HELLDIVE • +50% REWARDS' : 'NORMAL DIFFICULTY';
+      resDiff.classList.toggle('helldive', isHd);
+    }
     $('res-stars').textContent = b.result.won ? ('★'.repeat(b.result.stars) + '☆'.repeat(3 - b.result.stars)) : 'FAILED';
     $('res-rewards').textContent = `+${b.result.req} Requisition Slips • +${b.result.samples} Samples`;
     $('btn-res-next').style.display = (b.result.won && b.stage.id < window.HF_DATA.STAGES.length) ? 'inline-block' : 'none';

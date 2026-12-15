@@ -1,16 +1,16 @@
-/* Helldiver Frontline — Auto-Updating Network-First PWA Service Worker (v0.5.3) */
-const CACHE_NAME = 'helldiver-frontline-v0.5.3';
+/* Helldiver Frontline — Auto-Updating Network-First PWA Service Worker (v0.6.0) */
+const CACHE_NAME = 'helldiver-frontline-v0.6.0';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/style.css?v=0.5.3',
-  './js/assets.js?v=0.5.3',
-  './js/data.js?v=0.5.3',
-  './js/audio.js?v=0.5.3',
-  './js/engine.js?v=0.5.3',
-  './js/renderer.js?v=0.5.3',
-  './js/ui.js?v=0.5.3'
+  './css/style.css?v=0.6.0',
+  './js/assets.js?v=0.6.0',
+  './js/data.js?v=0.6.0',
+  './js/audio.js?v=0.6.0',
+  './js/engine.js?v=0.6.0',
+  './js/renderer.js?v=0.6.0',
+  './js/ui.js?v=0.6.0'
 ];
 
 self.addEventListener('install', (e) => {
